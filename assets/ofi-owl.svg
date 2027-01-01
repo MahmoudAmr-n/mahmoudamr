@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><title>Ofi happy</title><style>*{transform-box:view-box}
+#all{animation:bob 4s ease-in-out infinite;transform-origin:128px 208px}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-3px) rotate(-2deg)}50%{transform:translateY(0) rotate(0)}75%{transform:translateY(-3px) rotate(2deg)}}
+.eye{transform-origin:50% 122px;animation:sq 4s ease-in-out infinite}
+#eyeL{transform-origin:98px 122px}#eyeR{transform-origin:158px 122px}
+@keyframes sq{0%,18%,24%,60%,66%,100%{transform:scaleY(1)}21%{transform:scaleY(.25)}63%{transform:scaleY(.25)}}
+.eL{transform-origin:94px 76px;animation:twL 4s ease-in-out infinite}
+.eR{transform-origin:162px 76px;animation:twR 4s ease-in-out infinite}
+@keyframes twL{0%,40%,50%,100%{transform:rotate(0)}43%{transform:rotate(-8deg)}46%{transform:rotate(2deg)}}
+@keyframes twR{0%,80%,90%,100%{transform:rotate(0)}83%{transform:rotate(8deg)}86%{transform:rotate(-2deg)}}
+.bl{animation:bp 2s ease-in-out infinite}
+@keyframes bp{0%,100%{opacity:.6}50%{opacity:1}}
+.sp{animation:sp 4s ease-in-out infinite;transform-origin:center}
+@keyframes sp{0%,100%{opacity:0;transform:scale(.3)}30%,55%{opacity:1;transform:scale(1)}80%{opacity:0;transform:scale(.3)}}
+#sp2{animation-delay:-1.6s}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style><g id="all"><path class="eL" d="M66 74 L94 32 L104 76 Z" fill="#d9ec9a"/><path class="eR" d="M190 74 L162 32 L152 76 Z" fill="#d9ec9a"/><rect x="46" y="58" width="164" height="150" rx="64" fill="#173d33"/><g id="eyeL" class="eye"><path d="M76 122 Q98 92 120 122" stroke="#faf5e6" stroke-width="7.5" stroke-linecap="round" fill="none"/><path d="M76 122 l-9 -6 M76 122 l-10 4" stroke="#faf5e6" stroke-width="4.5" stroke-linecap="round"/></g><g id="eyeR" class="eye"><path d="M136 122 Q158 92 180 122" stroke="#faf5e6" stroke-width="7.5" stroke-linecap="round" fill="none"/><path d="M180 122 l9 -6 M180 122 l10 4" stroke="#faf5e6" stroke-width="4.5" stroke-linecap="round"/></g><ellipse class="bl" cx="70" cy="158" rx="11" ry="6.5" fill="#d9ec9a" opacity="0.8"/><ellipse class="bl" cx="186" cy="158" rx="11" ry="6.5" fill="#d9ec9a" opacity="0.8"/><path class="bk" d="M128 142 L115 156 L128 170 L141 156 Z" fill="#d9ec9a"/><g id="fl"><circle cx="74.0" cy="61.5" r="6.5" fill="#faf5e6" stroke="#173d33" stroke-width="1.5"/><circle cx="82.1" cy="67.4" r="6.5" fill="#faf5e6" stroke="#173d33" stroke-width="1.5"/><circle cx="79.0" cy="76.9" r="6.5" fill="#faf5e6" stroke="#173d33" stroke-width="1.5"/><circle cx="69.0" cy="76.9" r="6.5" fill="#faf5e6" stroke="#173d33" stroke-width="1.5"/><circle cx="65.9" cy="67.4" r="6.5" fill="#faf5e6" stroke="#173d33" stroke-width="1.5"/><circle cx="74" cy="70" r="4.6" fill="#d9ec9a" stroke="#173d33" stroke-width="1.5"/></g></g><ellipse cx="104" cy="214" rx="15" ry="8" fill="#d9ec9a"/><ellipse cx="152" cy="214" rx="15" ry="8" fill="#d9ec9a"/><path id="sp1" class="sp" style="transform-origin:28px 60px" d="M28 52 Q28 60 36 60 Q28 60 28 68 Q28 60 20 60 Q28 60 28 52Z" fill="#173d33"/><path id="sp2" class="sp" style="transform-origin:230px 84px" d="M230 78 Q230 84 236 84 Q230 84 230 90 Q230 84 224 84 Q230 84 230 78Z" fill="#173d33"/></svg>
