@@ -337,6 +337,33 @@ html[data-theme="dark"] .postmark{color:#8ecdf0;mix-blend-mode:screen}
   .postmark{transition:none}
 }
 
+
+/* --- round7: adhesive ghost + peel curl --- */
+.sticker-ghost{position:absolute;z-index:1;pointer-events:none;opacity:0;
+  border:2.5px dashed rgba(28,23,16,.62);
+  background:repeating-linear-gradient(45deg,rgba(255,255,255,.72) 0 6px,rgba(255,238,170,.5) 6px 12px);
+  display:grid;place-items:center;transition:opacity .45s,border-color .25s,background-color .25s}
+.sticker-ghost.show{opacity:.9}
+.sticker-ghost.near{border-color:#d6336c;border-style:solid;background-color:rgba(255,143,171,.22);
+  animation:ghostPulse .55s ease-in-out infinite alternate}
+@keyframes ghostPulse{from{scale:1}to{scale:1.045}}
+.sticker-ghost span{font-family:var(--hand);font-weight:700;font-size:1rem;color:rgba(28,23,16,.72);
+  transform:rotate(-3deg);white-space:nowrap}
+html[data-theme="dark"] .sticker-ghost{border-color:rgba(255,250,230,.5);
+  background:repeating-linear-gradient(45deg,rgba(255,255,255,.10) 0 6px,rgba(255,244,200,.05) 6px 12px)}
+html[data-theme="dark"] .sticker-ghost.near{border-color:#ff8fab;background-color:rgba(255,143,171,.18)}
+.sticker::after{content:"";position:absolute;bottom:-3px;inset-inline-end:-3px;width:27px;height:27px;
+  background:linear-gradient(315deg,transparent 48%,#fffdf4 52%,#e6dcbf 100%);
+  clip-path:polygon(100% 0,100% 100%,0 100%);opacity:0;scale:.35;transform-origin:100% 100%;
+  transition:opacity .22s,scale .28s cubic-bezier(.2,1.5,.4,1);pointer-events:none;z-index:2;
+  filter:drop-shadow(-2px -2px 2px rgba(28,23,16,.25))}
+html[dir="rtl"] .sticker::after{background:linear-gradient(45deg,transparent 48%,#fffdf4 52%,#e6dcbf 100%);
+  clip-path:polygon(0 0,100% 100%,0 100%);transform-origin:0 100%}
+.sticker.dragging::after,.sticker.flying::after{opacity:1;scale:1}
+@media(prefers-reduced-motion:reduce){
+  .sticker-ghost{transition:none;animation:none}
+  .sticker::after{transition:none}}
+
 /* --- round6: washi tape peel --- */
 .tape{--peel:0;
   clip-path:polygon(2.5% 0,97.5% 3%,100% 28%,97% 52%,100% 78%,97.5% 100%,2.5% 97%,0 72%,3% 48%,0 22%);
@@ -419,7 +446,7 @@ html[data-theme="dark"] mark.hl-s{background-image:linear-gradient(100deg,rgba(1
           <a class="btn" href="#work" data-en="Flip through my work ↓" data-ar="قلّب في شغلي ↓">Flip through my work ↓</a>
           <a class="btn alt" href="#contact" data-en="Say hello ✉️" data-ar="سلّم عليّا ✉️">Say hello ✉️</a>
         </div>
-        <p class="hero-note rv" data-en="psst — the stickers around here are draggable. go on, mess up my desk." data-ar="ملحوظة — الملصقات اللي حوالين دي بتتسحب. يلا، بوّظ مكتبي.">psst — the stickers around here are draggable. go on, mess up my desk.</p>
+        <p class="hero-note rv" data-en="psst — the stickers around here are draggable. go on, mess up my desk. double-click one to send it home." data-ar="ملحوظة — الملصقات اللي حوالين دي بتتسحب. يلا، بوّظ مكتبي. ودوس مرتين على أي ملصق يرجّع بيته.">psst — the stickers around here are draggable. go on, mess up my desk. double-click one to send it home.</p>
       </div>
       <div class="polaroid-zone rv" style="--rr:0deg">
         <div class="sticker s-m" style="--r:7deg;top:-30px;inset-inline-end:-14px" data-en="that's me! 👋" data-ar="ده أنا! 👋">that's me! 👋</div>
@@ -1095,6 +1122,91 @@ html[data-theme="dark"] mark.hl-s{background-image:linear-gradient(100deg,rgba(1
       });
     }, {passive:true});
     document.addEventListener("mouseleave", function(){ px = -9999; py = -9999; kick(); });
+  })();
+
+  /* adhesive ghost: a moved sticker leaves glue residue at home; corner
+     curls while held (CSS); release near home snaps back, double-click
+     springs it home (round 7) */
+  (function(){
+    var stickers = Array.prototype.slice.call(document.querySelectorAll(".sticker"));
+    if(!stickers.length) return;
+    function dist(el){
+      return Math.hypot(parseFloat(el.dataset.dx || 0), parseFloat(el.dataset.dy || 0));
+    }
+    function geometry(el){
+      var g = el._ghost; if(!g) return;
+      g.style.left = el.offsetLeft + "px";
+      g.style.top = el.offsetTop + "px";
+      g.style.width = el.offsetWidth + "px";
+      g.style.height = el.offsetHeight + "px";
+      g.style.borderRadius = getComputedStyle(el).borderRadius;
+      g.style.transform = "rotate(" + (el.style.getPropertyValue("--r") || "0deg") + ")";
+      g.firstChild.textContent =
+        document.documentElement.lang === "ar" ? "كان هنا ✂" : "was here ✂";
+    }
+    function ensureGhost(el){
+      if(el._ghost) { geometry(el); return el._ghost; }
+      var parent = el.offsetParent || el.parentNode;
+      if(!parent) return null;
+      var g = document.createElement("div");
+      g.className = "sticker-ghost";
+      g.setAttribute("aria-hidden", "true");
+      g.appendChild(document.createElement("span"));
+      parent.appendChild(g);
+      el._ghost = g;
+      geometry(el);
+      return g;
+    }
+    function refresh(el){
+      var g = el._ghost; if(!g) return;
+      var d = dist(el);
+      g.classList.toggle("show", d > 48);
+      g.classList.toggle("near",
+        el.classList.contains("dragging") && d > 6 && d < 95);
+    }
+    function flyHome(el, dur){
+      var x0 = parseFloat(el.dataset.dx || 0), y0 = parseFloat(el.dataset.dy || 0);
+      if(!x0 && !y0) return;
+      if(reduced || !dur){
+        el.style.transform = "translate(0px,0px) rotate(var(--r,0deg)) scale(1)";
+        el.dataset.dx = 0; el.dataset.dy = 0; refresh(el); return;
+      }
+      var t0 = performance.now();
+      (function step(now){
+        var t = Math.min(1, (now - t0) / dur);
+        var c1 = 1.35, c3 = c1 + 1;
+        var e = 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); /* easeOutBack */
+        var x = x0 * (1 - e), y = y0 * (1 - e);
+        var slap = t > .82 ? 1 - .10 * Math.sin((t - .82) / .18 * Math.PI) : 1;
+        el.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) +
+          "px) rotate(var(--r,0deg)) scale(" + slap.toFixed(3) + ")";
+        el.dataset.dx = x; el.dataset.dy = y;
+        refresh(el);
+        if(t < 1) requestAnimationFrame(step);
+        else { el.dataset.dx = 0; el.dataset.dy = 0; refresh(el); }
+      })(t0);
+    }
+    stickers.forEach(function(el){
+      el.title = "double-click: back home";
+      el.addEventListener("pointerdown", function(){ ensureGhost(el); refresh(el); });
+      el.addEventListener("pointermove", function(){ refresh(el); }, {passive:true});
+      el.addEventListener("pointerup", function(){
+        setTimeout(function(){
+          if(!el.classList.contains("flying") && dist(el) > 0 && dist(el) < 34)
+            flyHome(el, 220);
+          refresh(el);
+        }, 80);
+      });
+      el.addEventListener("dblclick", function(ev){
+        ev.preventDefault();
+        ensureGhost(el);
+        flyHome(el, 540);
+      });
+    });
+    window.addEventListener("resize", function(){
+      stickers.forEach(function(el){ if(el._ghost){ geometry(el); refresh(el); } });
+    }, {passive:true});
+    setInterval(function(){ stickers.forEach(refresh); }, 450);
   })();
 
 })();
