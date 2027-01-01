@@ -84,10 +84,6 @@ body.ready .heroName .w{opacity:1;transform:none}
 #portraitImg{-webkit-mask-image:linear-gradient(#000 86%,transparent 99%);mask-image:linear-gradient(#000 86%,transparent 99%)}
 #robotImg{z-index:5;pointer-events:none;-webkit-mask-image:radial-gradient(circle 120px at var(--mx,50%) var(--my,50%),#000 55%,transparent 72%);mask-image:radial-gradient(circle 120px at var(--mx,50%) var(--my,50%),#000 55%,transparent 72%);opacity:0;transition:opacity .45s;filter:drop-shadow(0 0 14px rgba(139,92,246,.75))}
 .portraitWrap:hover #robotImg,.portraitWrap.touching #robotImg{z-index:5;pointer-events:none;opacity:1}
-.eye{position:absolute;width:9.5%;aspect-ratio:2/1;transform:translate(-50%,-50%);pointer-events:none;z-index:4}
-.eye img{width:100%;height:100%;animation:blink 4.6s infinite;transform-origin:50% 50%}
-@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.12)}}
-#eyeL{left:32.3%;top:42.2%} #eyeR{left:56.7%;top:40%}
 .heroMeta{position:relative;z-index:5;text-align:center;padding:6px 20px 54px}
 .role{font-size:clamp(15px,2.2vw,20px);font-weight:600;letter-spacing:.34em;text-transform:uppercase;color:var(--accent)}
 html[lang="ar"] .role{letter-spacing:.05em}
@@ -184,6 +180,59 @@ footer{background:#0a0730;color:#8f88c4;padding:26px clamp(20px,6vw,84px);displa
 html[lang="ar"] *{letter-spacing:0!important}
 html[lang="ar"] h2.big,html[lang="ar"] .tagline{line-height:1.3}
 html[lang="ar"] h2.big .outline{-webkit-text-stroke-width:1.2px}
+
+/* ===== FIX CYCLE 2027-01-01: video-compared redesign ===== */
+/* floating pill nav like reference */
+nav{top:14px;left:50%;right:auto;transform:translateX(-50%);width:min(1180px,calc(100% - 28px));border:1px solid var(--line);border-radius:99px;padding:10px 12px 10px 24px;box-shadow:var(--shadow)}
+.logo{font-size:19px}
+@media(max-width:720px){nav{left:14px;right:14px;transform:none;width:auto;backdrop-filter:none;-webkit-backdrop-filter:none;background:color-mix(in srgb,var(--bg) 92%,transparent);padding:8px 10px 8px 16px}.navlinks{bottom:14px}.logo{font-size:16px}.pill{padding:7px 11px;font-size:12.5px}}
+/* hero: split bold name flanking portrait, topo contours */
+.hero{padding-top:118px;min-height:100svh;justify-content:center}
+.hero .shapes{background:
+ radial-gradient(60% 50% at 18% 30%,color-mix(in srgb,var(--accent) 10%,transparent),transparent 70%),
+ radial-gradient(50% 45% at 85% 70%,color-mix(in srgb,var(--accent2) 10%,transparent),transparent 70%)}
+.shape{opacity:.55}
+.heroName{position:relative;z-index:4;pointer-events:none;display:flex;justify-content:center;align-items:baseline;gap:min(19vw,280px);font-size:clamp(54px,7vw,112px);color:var(--ink);z-index:2}
+.heroName .w{opacity:1;transform:none}
+body.ready .heroName .w{opacity:1}
+.portraitWrap{width:min(340px,64vw);margin-top:clamp(-72px,-5vw,-38px);z-index:3}
+#portraitImg{-webkit-mask-image:linear-gradient(#000 82%,transparent 98.5%);mask-image:linear-gradient(#000 82%,transparent 98.5%)}
+#robotImg{-webkit-mask-image:radial-gradient(circle 118px at var(--mx,50%) var(--my,50%),#000 58%,transparent 71%);mask-image:radial-gradient(circle 118px at var(--mx,50%) var(--my,50%),#000 58%,transparent 71%)}
+#robotRing{position:absolute;width:236px;height:236px;border-radius:50%;left:var(--mx,50%);top:var(--my,50%);transform:translate(-50%,-50%);pointer-events:none;z-index:6;opacity:0;transition:opacity .4s;border:2px solid rgba(167,139,250,.85);box-shadow:0 0 24px rgba(139,92,246,.8),inset 0 0 24px rgba(139,92,246,.45)}
+.portraitWrap:hover #robotRing,.portraitWrap.touching #robotRing{opacity:1}
+.heroMeta{margin-top:-8px}
+@media(max-width:720px){
+ .hero{padding-top:104px}
+ .heroName{flex-direction:column;align-items:center;gap:0;font-size:clamp(52px,15vw,72px);line-height:.98}
+ .portraitWrap{width:min(300px,76vw);margin-top:-6px}
+ .tagline{font-size:clamp(23px,7vw,30px)}
+}
+/* about: dark rounded panel like reference */
+#about{margin:clamp(14px,3vw,40px);border-radius:36px;background:linear-gradient(160deg,#171138,#0d0a24 60%);color:#f2f0ff}
+#about .kicker{color:var(--lime)}
+#about h2.big .outline{-webkit-text-stroke-color:#f2f0ff}
+#about .story p{color:#f2f0ff}#about .story p.dim{color:#b9b2e6}
+#about .fact{background:rgba(242,240,255,.06);border-color:rgba(242,240,255,.14)}
+#about .fact p{color:#b9b2e6}
+/* giant WORK + sticky stacked project cards */
+.workGiant{font-size:clamp(90px,19vw,290px);font-weight:700;letter-spacing:-.04em;line-height:.9;color:var(--ink);opacity:.96;margin-bottom:10px}
+.proj{position:sticky;top:96px;background:var(--card);border:1px solid var(--line);border-radius:34px;padding:clamp(22px,4vw,54px);box-shadow:var(--shadow);margin-top:clamp(34px,6vw,64px)}
+.proj:nth-of-type(2){top:112px}.proj:nth-of-type(3){top:128px}.proj:nth-of-type(4){top:144px}
+@media(max-width:900px){.proj{top:84px}}
+/* services floating tilt cards */
+.serv{transform:rotate(-.6deg)}.serv:nth-child(even){transform:rotate(.7deg) translateY(10px)}
+.serv:hover{transform:translateY(-8px) rotate(0)}
+/* contact sentence form */
+#startForm{position:relative;margin:48px auto 0;max-width:860px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;font-size:clamp(19px,3.2vw,30px);font-weight:600;line-height:1.5}
+#startForm input,#startForm select{background:transparent;border:none;border-bottom:3px solid var(--lime);color:#f2f0ff;font:inherit;font-weight:700;padding:2px 6px;max-width:240px}
+#startForm select option{color:#131033}
+#startForm input::placeholder{color:#8f88c4}
+.sendBtn{background:var(--lime);color:#131033;border:none;border-radius:99px;padding:14px 28px;font:inherit;font-size:17px;font-weight:700;transition:.3s}
+.sendBtn:hover{transform:translateY(-3px) scale(1.03)}
+/* footer giant gradient name */
+footer{flex-direction:column;overflow:hidden;padding-bottom:0}
+.footRow{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;width:100%}
+.giantName{direction:ltr;text-align:center;font-size:clamp(56px,12.5vw,196px);font-weight:700;letter-spacing:-.035em;line-height:.95;white-space:nowrap;background:linear-gradient(180deg,#c4b5fd,#6d28d9 70%,#2e1065);-webkit-background-clip:text;background-clip:text;color:transparent;transform:translateY(18%);opacity:.9}
 </style>
 </head>
 <body>
@@ -224,12 +273,10 @@ html[lang="ar"] h2.big .outline{-webkit-text-stroke-width:1.2px}
     <div class="shape" style="width:34vmax;height:34vmax;bottom:-10vmax;inset-inline-end:-10vmax;animation-delay:-6s"></div>
     <div class="shape" style="width:16vmax;height:16vmax;top:22%;inset-inline-end:8%;animation-delay:-3s"></div>
   </div>
-  <h1 class="heroName"><span class="w">Mahmoud</span> <span class="w">A<span class="dot">.</span></span></h1>
+  <h1 class="heroName"><span class="w w1">Mahmoud</span><span class="w w2">A<span class="dot">.</span></span></h1>
   <div class="portraitWrap" id="portraitWrap">
     <img id="portraitImg" src="%%PORTRAIT%%" alt="Mahmoud A." fetchpriority="high">
-    <img id="robotImg" src="%%ROBOT%%" alt="" aria-hidden="true">
-    <div class="eye" id="eyeL"><img src="%%EYEL%%" alt=""></div>
-    <div class="eye" id="eyeR"><img src="%%EYER%%" alt=""></div>
+    <img id="robotImg" src="%%ROBOT%%" alt="" aria-hidden="true"><div id="robotRing" aria-hidden="true"></div>
   </div>
   <div class="heroMeta">
     <div class="role" data-en="Creative Developer" data-ar="مطوّر مبدع">Creative Developer</div>
@@ -262,6 +309,7 @@ html[lang="ar"] h2.big .outline{-webkit-text-stroke-width:1.2px}
 </section>
 
 <section id="work">
+  <div class="workGiant reveal" aria-hidden="true">WORK</div>
   <div class="kicker reveal" data-en="Selected Work" data-ar="أعمال مختارة">Selected Work</div>
   <h2 class="big reveal" data-en="Proof, <span class='outline'>not promises.</span>" data-ar="دليل، <span class='outline'>مش وعود.</span>">Proof, <span class="outline">not promises.</span></h2>
 
@@ -344,6 +392,14 @@ html[lang="ar"] h2.big .outline{-webkit-text-stroke-width:1.2px}
   <div class="kicker reveal" data-en="Contact" data-ar="تواصل">Contact</div>
   <h2 class="reveal" data-en="Got a wall?<br><span class='chrome'>Let's build the door.</span>" data-ar="عندك حيطة؟<br><span class='chrome'>يلا نبني الباب.</span>">Got a wall?<br><span class="chrome">Let's build the door.</span></h2>
   <p class="lead reveal" data-en="A product that should exist, a workflow nobody should still be doing by hand, or a brand people can't recognise yet — send the version with the hard parts left in." data-ar="منتج المفروض يبقى موجود، شغلانة محدش المفروض لسه يعملها بإيده، أو براند الناس لسه ما بتعرفوش من أول نظرة — ابعت النسخة اللي فيها الأجزاء الصعبة زي ما هي.">A product that should exist, a workflow nobody should still be doing by hand, or a brand people can't recognise yet — send the version with the hard parts left in.</p>
+  <form id="startForm" class="reveal">
+    <span data-en="Hi Mahmoud, I'm" data-ar="أهلًا محمود، أنا">Hi Mahmoud, I'm</span>
+    <input id="fName" type="text" autocomplete="name" placeholder="your name" aria-label="Your name">
+    <span data-en="I need" data-ar="ومحتاج">I need</span>
+    <select id="fType" aria-label="Project type"><option>a product</option><option>a website</option><option>automation</option><option>a brand</option><option>something else</option></select>
+    <select id="fWhen" aria-label="Timeline"><option>within a month</option><option>as soon as possible</option><option>no rush</option></select>
+    <button type="submit" class="sendBtn" data-en="Send by email →" data-ar="ابعت بالإيميل ←">Send by email →</button>
+  </form>
   <a class="mailBtn magnetic reveal" href="mailto:Mahmoud@OFinder.cc">Mahmoud@OFinder.cc</a>
   <div class="socials reveal">
     <a href="https://www.instagram.com/t2.mvp" target="_blank" rel="noopener">Instagram · @t2.mvp</a>
@@ -353,8 +409,9 @@ html[lang="ar"] h2.big .outline{-webkit-text-stroke-width:1.2px}
 </section>
 
 <footer>
-  <span>© <span id="year"></span> Mahmoud A.</span>
-  <span data-en="Products, systems, brands — built by Mahmoud A." data-ar="منتجات وأنظمة وبراندات — بناء Mahmoud A.">Products, systems, brands — built by Mahmoud A.</span>
+  <div class="giantName" aria-hidden="true">Mahmoud A.</div>
+  <div class="footRow"><span>© <span id="year"></span> Mahmoud A.</span>
+  <span data-en="Products, systems, brands — built by Mahmoud A." data-ar="منتجات وأنظمة وبراندات — بناء Mahmoud A.">Products, systems, brands — built by Mahmoud A.</span></div>
 </footer>
 
 <script>
@@ -376,7 +433,11 @@ if(matchMedia('(prefers-reduced-motion: reduce)').matches)endIntro();
 const root=document.documentElement;
 function setTheme(t){root.dataset.theme=t;try{localStorage.setItem('ma-theme',t)}catch(e){};$('#themeBtn').textContent=t==='dark'?'☀':'◐';}
 setTheme((()=>{try{return localStorage.getItem('ma-theme')}catch(e){return null}})()||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
-$('#themeBtn').addEventListener('click',()=>setTheme(root.dataset.theme==='dark'?'light':'dark'));
+$('#themeBtn').addEventListener('click',e=>{const next=root.dataset.theme==='dark'?'light':'dark';
+  if(document.startViewTransition){const x=e.clientX,y=e.clientY,r=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
+    const vt=document.startViewTransition(()=>setTheme(next));
+    vt.ready.then(()=>{document.documentElement.animate({clipPath:[`circle(0px at ${x}px ${y}px)`,`circle(${r}px at ${x}px ${y}px)`]},{duration:650,easing:'ease-in-out',pseudoElement:'::view-transition-new(root)'});});
+  }else setTheme(next);});
 /* language */
 let lang=(()=>{try{return localStorage.getItem('ma-lang')}catch(e){return null}})()||'en';
 function setLang(l){lang=l;try{localStorage.setItem('ma-lang',l)}catch(e){}
@@ -393,24 +454,25 @@ function buildMarquee(){
 /* skills */
 ['JavaScript','Python','Cloudflare Workers','n8n','Docker','Rust','SQLite · D1','R2','REST APIs','AI Integration','Interface Design'].forEach(s=>{
   const d=document.createElement('span');d.className='skill';d.textContent=s;$('#skillChips').appendChild(d);});
-/* eyes + robot follow */
-const wrap=$('#portraitWrap'),eyeL=$('#eyeL'),eyeR=$('#eyeR');
-let tx=0,ty=0,cx=0,cy=0;
+/* portrait is static (user order 2027-01-01: no eye movement); robot reveal follows cursor with lerp */
+const wrap=$('#portraitWrap');
+let rtx=50,rty=50,rcx=50,rcy=50,robotOn=false;
 function aim(clientX,clientY){
   const r=wrap.getBoundingClientRect();
-  wrap.style.setProperty('--mx',((clientX-r.left)/r.width*100)+'%');
-  wrap.style.setProperty('--my',((clientY-r.top)/r.height*100)+'%');
-  const ex=r.left+r.width*.445, ey=r.top+r.height*.41;
-  const dx=clientX-ex, dy=clientY-ey, d=Math.hypot(dx,dy)||1;
-  const m=Math.min(d/420,1);
-  tx=dx/d*m*5.2; ty=dy/d*m*3.6;}
+  rtx=(clientX-r.left)/r.width*100; rty=(clientY-r.top)/r.height*100; robotOn=true;}
 addEventListener('pointermove',e=>aim(e.clientX,e.clientY),{passive:true});
 wrap.addEventListener('touchstart',e=>{wrap.classList.add('touching');aim(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
 wrap.addEventListener('touchmove',e=>aim(e.touches[0].clientX,e.touches[0].clientY),{passive:true});
 wrap.addEventListener('touchend',()=>setTimeout(()=>wrap.classList.remove('touching'),900));
-(function eyeLoop(){cx+=(tx-cx)*.14;cy+=(ty-cy)*.14;
-  const t=`translate(calc(-50% + ${cx}px),calc(-50% + ${cy}px))`;
-  eyeL.style.transform=t;eyeR.style.transform=t;requestAnimationFrame(eyeLoop);})();
+(function robotLoop(){rcx+=(rtx-rcx)*.16;rcy+=(rty-rcy)*.16;
+  wrap.style.setProperty('--mx',rcx+'%');wrap.style.setProperty('--my',rcy+'%');
+  requestAnimationFrame(robotLoop);})();
+/* start-a-project sentence form -> mailto */
+const sf=$('#startForm');
+if(sf)sf.addEventListener('submit',e=>{e.preventDefault();
+  const name=$('#fName').value.trim()||'—';
+  const body=encodeURIComponent(`Hi Mahmoud, I'm ${name}. I need ${$('#fType').value}, ${$('#fWhen').value}.`);
+  location.href=`mailto:Mahmoud@OFinder.cc?subject=${encodeURIComponent('New project — '+name)}&body=${body}`;});
 /* cursor + magnetic + tilt */
 const cur=$('#cursor');let mx=innerWidth/2,my=innerHeight/2,px=mx,py=my;
 addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY;cur.style.opacity=1;},{passive:true});
