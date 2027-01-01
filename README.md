@@ -3,6 +3,7 @@
 Creative Developer portfolio. *I don't wait for doors. I build them.*
 
 Live: https://mahmoud-builds.vercel.app
+(mirror: https://mahmoudamr-xi.vercel.app)
 
 Single-file static site (`index.html`, assets embedded) — liquid-chrome intro,
 eyes that follow the cursor, metallic robot reveal, light/dark and
