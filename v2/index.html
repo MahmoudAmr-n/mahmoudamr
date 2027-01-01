@@ -292,6 +292,29 @@ html[lang="ar"] .proj::before,html[lang="ar"] .proj::after{transform:scaleX(-1)}
   .scribble path{stroke-dashoffset:0!important}
   .proj{--fold:30px!important}
 }
+/* --- round3: stitched seam scroll thread + needle + section knots --- */
+.stitch-rail{position:fixed;top:0;bottom:0;inset-inline-start:8px;width:28px;z-index:55;pointer-events:none}
+.stitch-rail svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.stitch-guide{fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:2 9;stroke-linecap:round;opacity:.28}
+.stitch-thread{fill:none;stroke:#d6336c;stroke-width:3.6;stroke-dasharray:9 7;stroke-linecap:round;
+  filter:drop-shadow(1.5px 1.5px 0 rgba(28,23,16,.35))}
+html[data-theme="dark"] .stitch-thread{stroke:#ff8fab}
+.stitch-needle{position:absolute;left:50%;top:0;width:14px;height:44px;margin:-22px 0 0 -7px;
+  transform-origin:50% 78%;filter:drop-shadow(2px 3px 0 rgba(28,23,16,.4))}
+.stitch-knot{position:absolute;left:50%;width:17px;height:17px;margin:-8px 0 0 -9px;border-radius:50%;
+  background:var(--yellow);border:3px solid #1c1710;box-shadow:2.5px 2.5px 0 rgba(28,23,16,.8);
+  cursor:pointer;pointer-events:auto;padding:0;transition:transform .18s,background .18s}
+.stitch-knot:hover,.stitch-knot:focus-visible{transform:scale(1.35) rotate(-8deg);background:var(--pink);outline:none}
+.stitch-knot .klabel{position:absolute;top:50%;inset-inline-start:24px;transform:translateY(-50%) rotate(-2deg);
+  font-family:var(--hand);font-weight:700;font-size:1.15rem;line-height:1;color:#1c1710;background:var(--mint);
+  border:2.5px solid #1c1710;border-radius:8px;padding:3px 11px;box-shadow:3px 3px 0 rgba(28,23,16,.8);
+  white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
+.stitch-knot:hover .klabel,.stitch-knot:focus-visible .klabel{opacity:1}
+@media(max-width:640px){
+  .stitch-rail{inset-inline-start:2px;width:20px}
+  .stitch-knot{width:13px;height:13px;margin:-6px 0 0 -7px;border-width:2.5px}
+  .stitch-needle{width:11px;height:34px;margin:-17px 0 0 -6px}
+}
 </style>
 </head>
 <body>
@@ -734,6 +757,76 @@ html[lang="ar"] .proj::before,html[lang="ar"] .proj::after{transform:scaleX(-1)}
         kick();
       });
     });
+  })();
+
+  /* stitched seam: a needle sews the page edge as you scroll; knots jump
+     to sections. Thread reveal = clip rect height, needle lerps behind. */
+  (function(){
+    var secs = [["about","About","عني"],["work","Work","شغلي"],
+                ["services","Services","خدماتي"],["contact","Contact","كلمني"]];
+    var rail = document.createElement("div");
+    rail.className = "stitch-rail"; rail.setAttribute("aria-hidden","false");
+    rail.innerHTML =
+      '<svg viewBox="0 0 28 1000" preserveAspectRatio="none" aria-hidden="true">' +
+      '<defs><clipPath id="stitchClip"><rect id="stitchRect" x="0" y="0" width="28" height="0"/></clipPath></defs>' +
+      '<path class="stitch-guide" d="M14,-10 C26,140 2,260 14,400 C26,540 2,660 14,800 C22,900 8,960 14,1010"/>' +
+      '<path class="stitch-thread" clip-path="url(#stitchClip)" d="M14,-10 C26,140 2,260 14,400 C26,540 2,660 14,800 C22,900 8,960 14,1010"/>' +
+      '</svg>' +
+      '<svg class="stitch-needle" viewBox="0 0 14 44" aria-hidden="true">' +
+      '<path d="M7,1 C10,10 10,30 7,43 C4,30 4,10 7,1 Z" fill="#cfd6dd" stroke="#1c1710" stroke-width="1.6"/>' +
+      '<ellipse cx="7" cy="9" rx="2.1" ry="4.6" fill="none" stroke="#1c1710" stroke-width="1.4"/></svg>';
+    var knots = secs.map(function(s){
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "stitch-knot"; b.dataset.sec = s[0];
+      b.innerHTML = '<span class="klabel"></span>';
+      b.addEventListener("click", function(){
+        var el = document.getElementById(s[0]);
+        if(el) el.scrollIntoView({behavior: reduced ? "auto" : "smooth"});
+      });
+      rail.appendChild(b); return b;
+    });
+    document.body.appendChild(rail);
+    var rect = rail.querySelector("#stitchRect");
+    var needle = rail.querySelector(".stitch-needle");
+    function label(){
+      var ar = document.documentElement.lang === "ar";
+      knots.forEach(function(b, i){
+        b.setAttribute("aria-label", ar ? secs[i][2] : secs[i][1]);
+        b.querySelector(".klabel").textContent = ar ? secs[i][2] : secs[i][1];
+      });
+    }
+    function place(){
+      var max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+      knots.forEach(function(b){
+        var el = document.getElementById(b.dataset.sec);
+        if(!el) return;
+        var f = Math.min(.985, Math.max(.015, (el.offsetTop - 90) / max));
+        b.style.top = (f * 100) + "%";
+      });
+    }
+    var target = 0, shown = 0, raf = null;
+    function frame(){
+      shown += (target - shown) * (reduced ? 1 : .12);
+      if(Math.abs(target - shown) < .0004) shown = target;
+      rect.setAttribute("height", (shown * 1000).toFixed(1));
+      var rtl = document.documentElement.dir === "rtl";
+      var sway = Math.sin(shown * Math.PI * 5) * 6 * (rtl ? -1 : 1);
+      needle.style.top = (shown * 100) + "%";
+      needle.style.transform = "translateX(" + sway.toFixed(1) + "px) rotate(" +
+        (Math.cos(shown * Math.PI * 5) * 16).toFixed(1) + "deg)";
+      raf = (shown !== target) ? requestAnimationFrame(frame) : null;
+    }
+    function onScroll(){
+      var max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+      target = Math.min(1, Math.max(0, scrollY / max));
+      if(!raf) raf = requestAnimationFrame(frame);
+    }
+    addEventListener("scroll", onScroll, {passive:true});
+    addEventListener("resize", function(){ place(); onScroll(); });
+    new MutationObserver(function(){ label(); place(); })
+      .observe(document.documentElement, {attributes:true, attributeFilter:["lang","dir"]});
+    label(); place(); onScroll();
+    setTimeout(place, 600);
   })();
 
 })();
