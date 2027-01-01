@@ -574,6 +574,67 @@ html[lang="ar"] #pressGrid .slug{font-family:var(--body);letter-spacing:0;text-t
   #pressGrid .col,#pressGrid .base,#pressGrid .slug{transition:none}
 }
 
+
+/* ---------- halftone plates (round 6) ---------- */
+#preview .pane{overflow:hidden}
+#preview .pane::before,#preview .pane::after{
+  content:"";position:absolute;inset:-45%;pointer-events:none;z-index:0;
+}
+#preview .pane::before{
+  background-image:radial-gradient(circle,currentColor 1.7px,transparent 1.85px);
+  background-size:9px 9px;opacity:.16;transform:rotate(15deg);
+}
+#preview .pane::after{
+  background-image:radial-gradient(circle,var(--red) 1.5px,transparent 1.65px);
+  background-size:13px 13px;background-position:4px 6px;opacity:.30;transform:rotate(75deg);
+}
+.pane-ofinder::after{background-image:radial-gradient(circle,#fff 1.5px,transparent 1.65px);opacity:.28}
+#preview .pane>*{position:relative;z-index:1}
+#preview .pane>.plate-slug,#preview .pane>.plate-reg{position:absolute;z-index:2}
+#preview .pane.on::before{animation:screenDrift 7s linear infinite}
+#preview .pane.on::after{animation:screenDriftR 11s linear infinite}
+@keyframes screenDrift{to{background-position:90px 0}}
+@keyframes screenDriftR{to{background-position:-116px 6px}}
+.plate-slug{
+  position:absolute;top:10px;inset-inline-start:12px;z-index:2;
+  font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.16em;
+  text-transform:uppercase;border:2px solid currentColor;padding:3px 8px;line-height:1.2;
+}
+html[lang="ar"] .plate-slug{font-family:var(--body);letter-spacing:0;font-size:12px}
+.plate-reg{
+  position:absolute;bottom:10px;inset-inline-end:12px;z-index:2;
+  width:22px;height:22px;border:2px solid currentColor;border-radius:50%;
+  font-family:var(--mono);font-size:13px;font-weight:700;line-height:19px;text-align:center;
+}
+.plate-strip{
+  position:relative;height:56px;margin:14px 6px 4px;border:3px solid var(--ink);
+  overflow:hidden;background-color:var(--paper);
+  background-image:
+    radial-gradient(circle,var(--red) 2.3px,transparent 2.45px),
+    radial-gradient(circle,rgba(0,140,160,.85) 2px,transparent 2.15px);
+  background-size:10px 10px,14px 14px;
+  background-position:0 0,5px 7px;
+  transition:background-position 1.1s cubic-bezier(.16,1,.3,1);
+  -webkit-mask-image:linear-gradient(to right,#000 55%,rgba(0,0,0,.35));
+  mask-image:linear-gradient(to right,#000 55%,rgba(0,0,0,.35));
+}
+html[dir="rtl"] .plate-strip{
+  -webkit-mask-image:linear-gradient(to left,#000 55%,rgba(0,0,0,.35));
+  mask-image:linear-gradient(to left,#000 55%,rgba(0,0,0,.35));
+}
+.work-row.open .plate-strip{background-position:120px 0,-98px 7px}
+.plate-strip b{
+  position:absolute;top:50%;inset-inline-start:12px;transform:translateY(-50%);
+  background:var(--ink);color:var(--paper);padding:4px 10px;
+  font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;
+}
+html[lang="ar"] .plate-strip b{font-family:var(--body);letter-spacing:0;font-size:13px}
+@media(max-width:760px){.plate-strip{height:46px}}
+@media (prefers-reduced-motion: reduce){
+  #preview .pane.on::before,#preview .pane.on::after{animation:none}
+  .plate-strip{transition:none}
+}
+
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion: reduce){
   html{scroll-behavior:auto}
@@ -1516,6 +1577,49 @@ setLang = function(next){ _setLang(next); splitAllTitles(); requestAnimationFram
   window.addEventListener("resize", paintLabels);
   var _sl5 = setLang;
   setLang = function(next){ _sl5(next); paintLabels(); };
+})();
+
+
+/* ---------------- halftone plates (round 6) ---------------- */
+(function(){
+  var plates = [
+    {pane:"pane-ofinder", en:"Plate 01 · Screen 15°/75°", ar:"لوح ٠١ · شبكة ١٥°/٧٥°", stripEn:"Plate 01 — OFinder", stripAr:"لوح ٠١ — OFinder"},
+    {pane:"pane-tsmom",   en:"Plate 02 · Screen 15°/75°", ar:"لوح ٠٢ · شبكة ١٥°/٧٥°", stripEn:"Plate 02 — TSMOM",   stripAr:"لوح ٠٢ — TSMOM"},
+    {pane:"pane-t2",      en:"Plate 03 · Screen 15°/75°", ar:"لوح ٠٣ · شبكة ١٥°/٧٥°", stripEn:"Plate 03 — T2 Remote", stripAr:"لوح ٠٣ — T2 Remote"},
+    {pane:"pane-ds",      en:"Plate 04 · Screen 15°/75°", ar:"لوح ٠٤ · شبكة ١٥°/٧٥°", stripEn:"Plate 04 — DS",      stripAr:"لوح ٠٤ — DS"}
+  ];
+  var slugs = [], strips = [];
+  plates.forEach(function(p, i){
+    var pane = document.getElementById(p.pane);
+    if(pane){
+      var slug = document.createElement("span");
+      slug.className = "plate-slug"; slug.setAttribute("aria-hidden","true");
+      pane.appendChild(slug); slugs.push({el:slug, p:p});
+      var reg = document.createElement("span");
+      reg.className = "plate-reg"; reg.setAttribute("aria-hidden","true");
+      reg.textContent = "+"; pane.appendChild(reg);
+    }
+    var rows = document.querySelectorAll(".work-row");
+    var row = rows[i];
+    if(row){
+      var detail = row.querySelector(".work-detail");
+      if(detail){
+        var strip = document.createElement("div");
+        strip.className = "plate-strip"; strip.setAttribute("aria-hidden","true");
+        var b = document.createElement("b"); strip.appendChild(b);
+        detail.insertBefore(strip, detail.firstChild);
+        strips.push({el:b, p:p});
+      }
+    }
+  });
+  function paintPlates(){
+    var ar = lang === "ar";
+    slugs.forEach(function(s){ s.el.textContent = ar ? s.p.ar : s.p.en; });
+    strips.forEach(function(s){ s.el.textContent = ar ? s.p.stripAr : s.p.stripEn; });
+  }
+  paintPlates();
+  var _sl6 = setLang;
+  setLang = function(next){ _sl6(next); paintPlates(); };
 })();
 
 document.getElementById("toTop").addEventListener("click", function(){
