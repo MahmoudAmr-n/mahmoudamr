@@ -494,6 +494,35 @@ html[lang="ar"] #folio{font-family:var(--body)}
 html[lang="ar"] #folio .flabel{letter-spacing:.08em;font-size:12px;font-weight:600}
 @media (prefers-reduced-motion: reduce){.inkword{opacity:1}#folio .ftick::before{transition:none}}
 
+
+/* ---------- cross-reference index (round 4) ---------- */
+.serv-cell{cursor:pointer}
+.serv-cell:focus-visible{outline-offset:-7px}
+.xref-note{
+  margin-top:22px;padding-top:13px;border-top:2px dashed var(--red);
+  font-family:var(--mono);font-size:11px;letter-spacing:.09em;text-transform:uppercase;
+  color:var(--red);line-height:1.75;
+}
+.xref-note b{font-weight:700}
+html[data-theme="dark"] .xref-note{color:#ff5546}
+html[lang="ar"] .xref-note{font-family:var(--body);letter-spacing:0;text-transform:none;font-size:13px;font-weight:700}
+.serv-cell:hover .xref-note,.serv-cell.xref-src .xref-note{color:inherit;border-top-color:var(--red)}
+.skill-cloud span{cursor:pointer}
+#services.xref-on .skill-cloud span{opacity:.22}
+#services.xref-on .skill-cloud span.xref-hit{
+  opacity:1;background:var(--red);border-color:var(--red);color:#fff;
+  transform:translateY(-4px) rotate(-1deg);box-shadow:6px 6px 0 var(--ink);
+}
+#services.xref-on .serv-cell{opacity:.42}
+#services.xref-on .serv-cell.xref-hit,#services.xref-on .serv-cell.xref-src{opacity:1}
+.serv-cell.xref-hit{box-shadow:inset 0 0 0 3px var(--red)}
+.serv-cell.xref-src{background:var(--ink);color:var(--paper)}
+.serv-cell{transition:background .3s,color .3s,opacity .3s}
+@media (prefers-reduced-motion: reduce){
+  #services.xref-on .skill-cloud span.xref-hit{transform:none}
+  .serv-cell{transition:none}
+}
+
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion: reduce){
   html{scroll-behavior:auto}
@@ -1298,6 +1327,93 @@ setLang = function(next){ _setLang(next); splitAllTitles(); requestAnimationFram
     if(!reduced) collectInk();
     folioActive = -1; onScroll();
   };
+})();
+
+
+/* ---------------- cross-reference index (round 4) ---------------- */
+(function(){
+  var section = document.getElementById("services");
+  if(!section) return;
+  var cells = Array.prototype.slice.call(section.querySelectorAll(".serv-cell"));
+  var skills = Array.prototype.slice.call(section.querySelectorAll(".skill-cloud span"));
+  if(cells.length !== 4 || skills.length !== 12) return;
+  /* skill order: Python JS HTML/CSS Workers SQLite REST n8n UI Identity Motion Pipelines RTL */
+  var map = [
+    [0,1,3,5,7],        /* S/01 product end to end */
+    [1,2,7,9,11],       /* S/02 interfaces */
+    [8,7,9,2,11],       /* S/03 identity */
+    [0,4,5,6,10,3]      /* S/04 automation */
+  ];
+  var notes = cells.map(function(cell, i){
+    var note = document.createElement("div");
+    note.className = "xref-note";
+    note.id = "xref-note-" + i;
+    cell.appendChild(note);
+    cell.tabIndex = 0;
+    cell.setAttribute("aria-describedby", note.id);
+    return note;
+  });
+  skills.forEach(function(s){ s.tabIndex = 0; });
+  function paintNotes(){
+    notes.forEach(function(note, i){
+      var names = map[i].map(function(k){ return skills[k].textContent.trim(); }).join(" · ");
+      note.innerHTML = "";
+      var b = document.createElement("b");
+      b.textContent = lang === "ar" ? "شوف العدة ↓ " : "See toolbox ↓ ";
+      note.appendChild(b);
+      note.appendChild(document.createTextNode(names));
+    });
+  }
+  var pinned = null;
+  function clear(){
+    section.classList.remove("xref-on");
+    cells.forEach(function(c){ c.classList.remove("xref-hit","xref-src"); });
+    skills.forEach(function(s){ s.classList.remove("xref-hit"); });
+  }
+  function showService(i, pin){
+    clear();
+    section.classList.add("xref-on");
+    cells[i].classList.add("xref-src");
+    map[i].forEach(function(k){ skills[k].classList.add("xref-hit"); });
+    pinned = pin ? {type:"service", i:i} : pinned;
+  }
+  function showSkill(k, pin){
+    clear();
+    section.classList.add("xref-on");
+    skills[k].classList.add("xref-hit");
+    map.forEach(function(list, i){
+      if(list.indexOf(k) !== -1) cells[i].classList.add("xref-hit");
+    });
+    pinned = pin ? {type:"skill", i:k} : pinned;
+  }
+  function restore(){
+    if(!pinned){ clear(); return; }
+    if(pinned.type === "service") showService(pinned.i, false);
+    else showSkill(pinned.i, false);
+  }
+  cells.forEach(function(cell, i){
+    cell.addEventListener("pointerenter", function(){ showService(i, false); });
+    cell.addEventListener("pointerleave", restore);
+    cell.addEventListener("focus", function(){ showService(i, false); });
+    cell.addEventListener("blur", restore);
+    cell.addEventListener("click", function(){
+      if(pinned && pinned.type === "service" && pinned.i === i){ pinned = null; clear(); }
+      else showService(i, true);
+    });
+  });
+  skills.forEach(function(skill, k){
+    skill.addEventListener("pointerenter", function(){ showSkill(k, false); });
+    skill.addEventListener("pointerleave", restore);
+    skill.addEventListener("focus", function(){ showSkill(k, false); });
+    skill.addEventListener("blur", restore);
+    skill.addEventListener("click", function(){
+      if(pinned && pinned.type === "skill" && pinned.i === k){ pinned = null; clear(); }
+      else showSkill(k, true);
+    });
+  });
+  paintNotes();
+  var _sl4 = setLang;
+  setLang = function(next){ _sl4(next); paintNotes(); };
 })();
 
 document.getElementById("toTop").addEventListener("click", function(){
