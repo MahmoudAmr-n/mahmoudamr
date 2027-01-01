@@ -336,6 +336,39 @@ html[data-theme="dark"] .postmark{color:#8ecdf0;mix-blend-mode:screen}
 @media(prefers-reduced-motion:reduce){
   .postmark{transition:none}
 }
+
+/* --- round6: washi tape peel --- */
+.tape{--peel:0;
+  clip-path:polygon(2.5% 0,97.5% 3%,100% 28%,97% 52%,100% 78%,97.5% 100%,2.5% 97%,0 72%,3% 48%,0 22%);
+  translate:0 calc(var(--peel) * -7px);
+  rotate:calc(var(--peel) * -5deg);
+  filter:drop-shadow(calc(var(--peel) * 3px) calc(1px + var(--peel) * 8px) calc(var(--peel) * 5px) rgba(28,23,16,calc(.10 + var(--peel) * .28)));
+  will-change:translate,rotate}
+.tape::after{content:"";position:absolute;top:0;inset-inline-end:0;width:42%;height:100%;
+  background:linear-gradient(100deg,rgba(255,253,244,0) 8%,rgba(255,253,244,.55) 46%,rgba(255,253,244,.96) 92%);
+  clip-path:polygon(100% 0,100% 100%,0 100%);
+  transform-origin:100% 50%;transform:scaleX(var(--peel));opacity:var(--peel);pointer-events:none}
+html[dir="rtl"] .tape::after{transform-origin:0 50%;
+  background:linear-gradient(-100deg,rgba(255,253,244,0) 8%,rgba(255,253,244,.55) 46%,rgba(255,253,244,.96) 92%);
+  clip-path:polygon(0 0,0 100%,100% 100%)}
+.tape.tl{background-color:rgba(255,143,171,.52);
+  background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.38) 0 7px,transparent 7px 14px)}
+.tape.tr{background-color:rgba(142,205,240,.52);
+  background-image:radial-gradient(rgba(255,255,255,.7) 2.2px,transparent 2.7px);background-size:14px 14px}
+.proj:nth-child(1) .tape{background-color:rgba(143,227,192,.55);
+  background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.35) 0 2px,transparent 2px 9px),repeating-linear-gradient(90deg,rgba(255,255,255,.35) 0 2px,transparent 2px 9px)}
+.proj:nth-child(2) .tape{background-color:rgba(205,180,246,.55);
+  background-image:repeating-linear-gradient(-45deg,rgba(255,255,255,.4) 0 6px,transparent 6px 12px)}
+.proj:nth-child(3) .tape{background-color:rgba(255,179,126,.58);
+  background-image:radial-gradient(rgba(255,255,255,.75) 2.4px,transparent 2.9px);background-size:13px 13px}
+.proj:nth-child(4) .tape{background-color:rgba(255,210,63,.55);
+  background-image:repeating-linear-gradient(90deg,rgba(28,23,16,.16) 0 8px,transparent 8px 16px)}
+html[data-theme="dark"] .tape{opacity:.92}
+.peel-hint{position:absolute;top:-62px;inset-inline-start:-8%;white-space:nowrap;z-index:8;pointer-events:none;
+  font-family:var(--hand);font-weight:700;font-size:1.25rem;color:var(--muted);transform:rotate(-4deg)}
+html[dir="rtl"] .peel-hint{inset-inline-start:auto;inset-inline-end:-8%}
+@media(max-width:640px){.peel-hint{display:none}}
+
 /* --- round5: hand-drawn highlighter annotations --- */
 mark.hl{background-color:transparent;color:inherit;padding:0 .14em;margin:0 -.04em;border-radius:2px 7px 3px 8px;
   -webkit-box-decoration-break:clone;box-decoration-break:clone;
@@ -1011,6 +1044,57 @@ html[data-theme="dark"] mark.hl-s{background-image:linear-gradient(100deg,rgba(1
         setTimeout(function(){ delete m.dataset.replaying; }, 1100);
       });
     }
+  })();
+
+  /* washi tape peel: the free end lifts as the pointer nears it (round 6) */
+  (function(){
+    var tapes = Array.prototype.slice.call(document.querySelectorAll(".tape"));
+    if(!tapes.length) return;
+    var zone = document.querySelector(".polaroid-zone");
+    if(zone){
+      var hint = document.createElement("span");
+      hint.className = "peel-hint";
+      hint.setAttribute("data-en", "psst — the tape peels ↘");
+      hint.setAttribute("data-ar", "بسست — الشريط بيتقشّر ↙");
+      hint.textContent = document.documentElement.lang === "ar" ? "بسست — الشريط بيتقشّر ↙" : "psst — the tape peels ↘";
+      zone.appendChild(hint);
+    }
+    if(reduced) return;
+    var state = tapes.map(function(){ return {cur:0, tgt:0, holdUntil:0}; });
+    var raf = null, px = -9999, py = -9999;
+    function frame(){
+      var moving = false, now = performance.now();
+      tapes.forEach(function(t, i){
+        var s = state[i];
+        if(now > s.holdUntil){
+          var r = t.getBoundingClientRect();
+          var rtl = document.documentElement.dir === "rtl";
+          var ex = rtl ? r.left : r.right, ey = r.top + r.height / 2;
+          var d = Math.hypot(px - ex, py - ey);
+          s.tgt = Math.max(0, Math.min(1, 1 - d / 190));
+          s.tgt = s.tgt * s.tgt * (3 - 2 * s.tgt);
+        }
+        s.cur += (s.tgt - s.cur) * .14;
+        if(Math.abs(s.tgt - s.cur) > .002) moving = true;
+        t.style.setProperty("--peel", s.cur.toFixed(3));
+      });
+      raf = moving ? requestAnimationFrame(frame) : null;
+    }
+    function kick(){ if(!raf) raf = requestAnimationFrame(frame); }
+    document.addEventListener("pointermove", function(e){
+      if(e.pointerType !== "mouse" && e.pointerType !== "pen") return;
+      px = e.clientX; py = e.clientY; kick();
+    }, {passive:true});
+    document.addEventListener("pointerdown", function(e){
+      tapes.forEach(function(t, i){
+        var r = t.getBoundingClientRect();
+        if(e.clientX >= r.left - 14 && e.clientX <= r.right + 14 &&
+           e.clientY >= r.top - 14 && e.clientY <= r.bottom + 14){
+          state[i].tgt = 1; state[i].holdUntil = performance.now() + 950; kick();
+        }
+      });
+    }, {passive:true});
+    document.addEventListener("mouseleave", function(){ px = -9999; py = -9999; kick(); });
   })();
 
 })();
