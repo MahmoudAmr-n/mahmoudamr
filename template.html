@@ -234,6 +234,42 @@ body.ready .heroName .w{opacity:1}
 footer{flex-direction:column;overflow:hidden;padding-bottom:0}
 .footRow{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;width:100%}
 .giantName{direction:ltr;text-align:center;font-size:clamp(56px,12.5vw,196px);font-weight:700;letter-spacing:-.035em;line-height:.95;white-space:nowrap;background:linear-gradient(180deg,#c4b5fd,#6d28d9 70%,#2e1065);-webkit-background-clip:text;background-clip:text;color:transparent;transform:translateY(18%);opacity:.9}
+
+/* ===== POLISH ROUND 2 2027-01-01 12:31: video-compared ===== */
+/* hero: bigger portrait flanking name + topographic contours like reference */
+.hero .shapes{background:
+ repeating-radial-gradient(circle at 12% 18%,transparent 0 44px,rgba(109,40,217,.08) 44px 45.5px,transparent 45.5px 90px),
+ repeating-radial-gradient(circle at 88% 82%,transparent 0 52px,rgba(37,99,235,.07) 52px 53.5px,transparent 53.5px 104px),
+ radial-gradient(60% 50% at 18% 30%,color-mix(in srgb,var(--accent) 10%,transparent),transparent 70%),
+ radial-gradient(50% 45% at 85% 70%,color-mix(in srgb,var(--accent2) 10%,transparent),transparent 70%)}
+[data-theme="dark"] .hero .shapes{background:
+ repeating-radial-gradient(circle at 12% 18%,transparent 0 44px,rgba(167,139,250,.12) 44px 45.5px,transparent 45.5px 90px),
+ repeating-radial-gradient(circle at 88% 82%,transparent 0 52px,rgba(96,165,250,.10) 52px 53.5px,transparent 53.5px 104px),
+ radial-gradient(60% 50% at 18% 30%,rgba(109,40,217,.22),transparent 70%),
+ radial-gradient(50% 45% at 85% 70%,rgba(37,99,235,.16),transparent 70%)}
+.heroName{font-size:clamp(60px,8.6vw,142px);gap:min(25vw,380px)}
+.portraitWrap{width:min(452px,82vw);margin-top:clamp(-104px,-6.5vw,-56px)}
+/* robot reveal: larger electric edge like reference */
+#robotImg{-webkit-mask-image:radial-gradient(circle 152px at var(--mx,50%) var(--my,50%),#000 60%,transparent 73%);mask-image:radial-gradient(circle 152px at var(--mx,50%) var(--my,50%),#000 60%,transparent 73%);filter:drop-shadow(0 0 22px rgba(139,92,246,.9))}
+#robotRing{width:304px;height:304px;border-width:2.5px;box-shadow:0 0 34px rgba(139,92,246,.95),inset 0 0 34px rgba(139,92,246,.55)}
+/* work: fully coloured stacked cards like reference (purple/teal/black/green) */
+.proj{color:#f2f0ff;border-color:rgba(242,240,255,.16)}
+.proj:nth-of-type(1){background:linear-gradient(150deg,#1a4a3a,#0e2a22 70%)}
+.proj:nth-of-type(2){background:linear-gradient(150deg,#1b2560,#0b1026 70%)}
+.proj:nth-of-type(3){background:linear-gradient(150deg,#3d2712,#1a1208 70%)}
+.proj:nth-of-type(4){background:linear-gradient(150deg,#16206b,#070b33 70%)}
+.projInfo p{color:#cfc9ef}.projInfo .kind{color:#a79fd0}
+.proj .tag{background:rgba(242,240,255,.08);border-color:rgba(242,240,255,.22);color:#f2f0ff}
+.projLink{color:#fff}
+/* services: dark panel + floating cards like reference "What I work with" */
+#services{margin:clamp(14px,3vw,40px);border-radius:36px;background:linear-gradient(160deg,#1b1450,#0d0a24 65%);color:#f2f0ff}
+#services .kicker{color:var(--lime)}
+#services h2.big .outline{-webkit-text-stroke-color:#f2f0ff}
+#services .serv{background:rgba(242,240,255,.06);border-color:rgba(242,240,255,.15)}
+#services .serv p{color:#b9b2e6}
+#services .skill{border-color:rgba(242,240,255,.55);color:#f2f0ff}
+#services .skill:hover{background:var(--lime);border-color:var(--lime);color:#131033}
+@media(max-width:720px){.portraitWrap{width:min(332px,84vw);margin-top:-4px}#robotRing{width:240px;height:240px}}
 </style>
 </head>
 <body>
