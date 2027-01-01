@@ -418,6 +418,22 @@ html.anton #preview .pane .big,html.anton .work-plus{font-weight:400}
 html[lang="ar"] .brand,html[lang="ar"] .sec-title,html[lang="ar"] .hero-name,
 html[lang="ar"] .work-name,html[lang="ar"] .serv-cell h3,html[lang="ar"] .contact-big{font-weight:900}
 
+
+/* ---------- press system: masked chars + velocity skew ---------- */
+.sec-title{transform:translateX(var(--shift,0px)) skewY(var(--vel,0deg))}
+.contact-big{transform:translateX(var(--shift,0px)) skewY(var(--vel,0deg))}
+.work-name{transform:skewY(var(--vel,0deg))}
+.work-row:hover .work-name{transform:translateX(18px) skewY(var(--vel,0deg))}
+html[dir="rtl"] .work-row:hover .work-name{transform:translateX(-18px) skewY(var(--vel,0deg))}
+.ch-mask{display:inline-block;overflow:hidden;vertical-align:bottom;padding-bottom:.09em;margin-bottom:-.09em}
+.ch{display:inline-block;transform:translateY(118%) rotate(5deg);transform-origin:0 100%;will-change:transform}
+.split-in .ch{transform:translateY(0) rotate(0deg);transition:transform .95s cubic-bezier(.16,1,.3,1);transition-delay:calc(var(--i,0)*26ms)}
+#preview{transition:opacity .28s ease}
+@media (prefers-reduced-motion: reduce){
+  .ch{transform:none}
+  .sec-title,.contact-big,.work-name{transform:none}
+}
+
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion: reduce){
   html{scroll-behavior:auto}
@@ -822,24 +838,27 @@ buildMarquee();
 var shot = document.getElementById("shot"),
     robot = document.getElementById("robotImg"),
     scan = document.getElementById("scanline");
-function scanTo(clientX){
-  var r = shot.getBoundingClientRect();
-  var p = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+var scanCur = null, scanTarget = 0, scanEdge = 0;
+function paintScan(p){
   var rtl = root.dir === "rtl";
   robot.style.clipPath = rtl
     ? "inset(0 0 0 " + ((1 - p) * 100) + "%)"
     : "inset(0 " + ((1 - p) * 100) + "% 0 0)";
   scan.style.insetInlineStart = (p * 100) + "%";
+}
+function scanTo(clientX){
+  var r = shot.getBoundingClientRect();
+  scanTarget = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+  if(scanCur === null) scanCur = scanTarget;
   scan.style.opacity = "1";
 }
 if(!reduced){
   shot.addEventListener("pointermove", function(e){ scanTo(e.clientX); });
+  shot.addEventListener("pointerdown", function(e){ scanTo(e.clientX); });
   shot.addEventListener("pointerleave", function(){
-    var rtl = root.dir === "rtl";
-    robot.style.transition = "clip-path .7s cubic-bezier(.16,1,.3,1)";
-    robot.style.clipPath = rtl ? "inset(0 0 0 100%)" : "inset(0 100% 0 0)";
+    scanEdge = root.dir === "rtl" ? 1 : 0;
+    scanTarget = scanEdge;
     scan.style.opacity = "0";
-    setTimeout(function(){ robot.style.transition = ""; }, 720);
   });
 }
 
@@ -876,9 +895,14 @@ if(window.matchMedia("(hover:hover)").matches && !reduced){
     });
   });
   addEventListener("pointermove", function(e){ tx = e.clientX; ty = e.clientY; }, {passive:true});
+  var rot = -3;
   (function loopPreview(){
-    px += (tx - px) * 0.14; py += (ty - py) * 0.14;
+    var vx = tx - px;
+    px += vx * 0.14; py += (ty - py) * 0.14;
+    var rotTarget = -3 + Math.max(-11, Math.min(11, vx * 0.055));
+    rot += (rotTarget - rot) * 0.09;
     preview.style.left = px + "px"; preview.style.top = py + "px";
+    preview.style.transform = "translate(-50%,-58%) rotate(" + rot.toFixed(2) + "deg) scale(" + (previewOn ? 1 : 0.92) + ")";
     requestAnimationFrame(loopPreview);
   })();
 }
@@ -913,6 +937,76 @@ addEventListener("scroll", function(){
 },{passive:true});
 onScroll();
 
+
+/* ---------------- press system ---------------- */
+var splitIO = ("IntersectionObserver" in window) ? new IntersectionObserver(function(entries){
+  entries.forEach(function(en){
+    if(en.isIntersecting){ en.target.classList.add("split-in"); splitIO.unobserve(en.target); }
+  });
+},{threshold:.3}) : null;
+function splitTitle(el){
+  if(!el) return;
+  el.classList.remove("split-in");
+  if(reduced || lang === "ar"){ el.classList.add("split-in"); return; }
+  el.setAttribute("aria-label", el.textContent.trim());
+  var idx = 0;
+  function wrapText(text, cls){
+    var frag = document.createDocumentFragment();
+    text.split("").forEach(function(c){
+      if(c === " "){ frag.appendChild(document.createTextNode(" ")); return; }
+      var m = document.createElement("span"); m.className = "ch-mask"; m.setAttribute("aria-hidden","true");
+      var s = document.createElement("span"); s.className = "ch" + (cls ? " " + cls : "");
+      s.style.setProperty("--i", idx++); s.textContent = c;
+      m.appendChild(s); frag.appendChild(m);
+    });
+    return frag;
+  }
+  Array.prototype.slice.call(el.childNodes).forEach(function(node){
+    if(node.nodeType === 3) el.replaceChild(wrapText(node.textContent, ""), node);
+    else if(node.nodeType === 1) el.replaceChild(wrapText(node.textContent, node.className), node);
+  });
+  if(splitIO) splitIO.observe(el); else el.classList.add("split-in");
+}
+function splitAllTitles(){
+  document.querySelectorAll(".sec-title, .contact-big").forEach(splitTitle);
+}
+
+/* scroll velocity -> skew + marquee speed; robot scan smoothing */
+var velTarget = 0, velCur = 0, lastY = scrollY, lastT = performance.now();
+var marqueeAnim = null;
+function pressLoop(){
+  velCur += (velTarget - velCur) * 0.085;
+  velTarget *= 0.90;
+  if(Math.abs(velCur) < 0.002 && Math.abs(velTarget) < 0.002){
+    velCur = 0; velTarget = 0;
+    root.style.setProperty("--vel", "0deg");
+  } else {
+    root.style.setProperty("--vel", velCur.toFixed(3) + "deg");
+  }
+  if(!marqueeAnim){
+    var track = document.getElementById("marqueeTrack");
+    if(track && track.getAnimations) marqueeAnim = track.getAnimations()[0] || null;
+  }
+  if(marqueeAnim) marqueeAnim.playbackRate = 1 + Math.min(2.6, Math.abs(velCur) * 1.5);
+  /* robot scan lerp */
+  if(scanCur !== null && Math.abs(scanTarget - scanCur) > 0.0005){
+    scanCur += (scanTarget - scanCur) * 0.16;
+    paintScan(scanCur);
+  } else if(scanCur !== null && scanTarget === scanEdge && scanCur !== scanEdge){
+    scanCur = scanEdge; paintScan(scanCur);
+  }
+  requestAnimationFrame(pressLoop);
+}
+if(!reduced){
+  addEventListener("scroll", function(){
+    var now = performance.now(), dt = Math.max(1, now - lastT);
+    var v = (scrollY - lastY) / dt; /* px per ms */
+    velTarget = Math.max(-1.7, Math.min(1.7, v * 1.15));
+    lastY = scrollY; lastT = now;
+  }, {passive:true});
+  requestAnimationFrame(pressLoop);
+}
+
 /* ---------------- fit giant type to the edge ---------------- */
 function fitEl(el, targetW, shrinkOnly){
   if(!el || targetW <= 0) return 0;
@@ -930,7 +1024,7 @@ function fitAll(){
   var l1 = document.getElementById("nameL1");
   var pad = Math.abs(l1.getBoundingClientRect().left);
   var ar = root.lang === "ar";
-  var ns = fitEl(l1, ar ? vw * 0.72 : vw - pad + vw * 0.016, false);
+  var ns = fitEl(l1, ar ? vw * 0.72 : l1.parentElement.clientWidth, false);
   document.getElementById("nameL2").style.fontSize = (ar ? ns * 0.66 : ns) + "px";
   if(vw > 760){
     document.querySelectorAll(".sec-head").forEach(function(head){
@@ -943,7 +1037,7 @@ function fitAll(){
       fitEl(title, avail, true);
     });
     var cb = document.querySelector(".contact-big");
-    var cs = fitEl(cb, vw - Math.abs(cb.getBoundingClientRect().left) + vw * 0.02, false);
+    var cs = fitEl(cb, vw - Math.abs(cb.getBoundingClientRect().left) - vw * 0.004, false);
     if(cs > vw * 0.155) cb.style.fontSize = (vw * 0.155) + "px";
   }
   document.querySelectorAll(".work-row").forEach(function(row){
@@ -965,6 +1059,7 @@ function fitAll(){
     fitEl(val, row.clientWidth - used - gap * 2, true);
   });
 }
+splitAllTitles();
 fitAll();
 var fitTimer;
 addEventListener("resize", function(){
@@ -977,7 +1072,7 @@ if(document.fonts && document.fonts.load){
   }).catch(function(){});
 }
 var _setLang = setLang;
-setLang = function(next){ _setLang(next); requestAnimationFrame(fitAll); };
+setLang = function(next){ _setLang(next); splitAllTitles(); requestAnimationFrame(fitAll); };
 
 document.getElementById("toTop").addEventListener("click", function(){
   scrollTo({top:0, behavior: reduced ? "auto" : "smooth"});
