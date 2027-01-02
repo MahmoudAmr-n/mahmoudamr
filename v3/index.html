@@ -689,6 +689,84 @@ html[lang="ar"] .endmark{font-family:var(--body);letter-spacing:0;font-size:14px
   .jump-line{transition:none}
 }
 
+
+/* ---------- colophon + edition stamp (round 8) ---------- */
+.colophon{
+  margin-top:clamp(36px,5vw,64px);border-top:3px solid var(--ink);
+  padding-top:clamp(20px,3vw,34px);
+  display:grid;grid-template-columns:minmax(0,1.5fr) minmax(220px,.8fr);
+  gap:clamp(24px,4vw,64px);align-items:start;
+}
+.colophon h3{
+  font-family:var(--display);font-weight:400;text-transform:uppercase;
+  font-size:clamp(34px,4.6vw,64px);line-height:.95;letter-spacing:.01em;
+  margin-bottom:18px;
+}
+html[lang="ar"] .colophon h3{font-weight:900}
+.colophon h3 .r{color:var(--red)}
+.colo-rows{border-top:1px solid var(--ink)}
+.colo-row{
+  display:flex;gap:18px;align-items:baseline;padding:10px 2px;
+  border-bottom:1px solid color-mix(in srgb,var(--ink) 35%,transparent);
+}
+.colo-row .ck{
+  flex:0 0 118px;font-family:var(--mono);font-size:11px;font-weight:700;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--red);
+}
+html[lang="ar"] .colo-row .ck{font-family:var(--body);letter-spacing:0;font-size:13px}
+.colo-row .cv{font-size:15px;line-height:1.55}
+.stamp-zone{display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:8px}
+.edition-stamp{
+  position:relative;transform:rotate(-6deg);cursor:pointer;
+  border:4px double var(--red);color:var(--red);background:transparent;
+  padding:18px 22px 14px;text-align:center;border-radius:6px;
+  font-family:var(--mono);text-transform:uppercase;
+  transition:transform .18s ease,box-shadow .18s ease;
+  box-shadow:0 0 0 0 rgba(225,6,0,0);
+  -webkit-mask-image:radial-gradient(circle at 18% 30%,transparent 1.2px,#000 1.7px),
+    radial-gradient(circle at 82% 72%,transparent 1.4px,#000 1.9px),
+    radial-gradient(circle at 55% 12%,transparent 1px,#000 1.5px);
+  -webkit-mask-composite:source-in;mask-composite:intersect;
+}
+.edition-stamp .es-big{
+  display:block;font-family:var(--display);font-size:clamp(24px,2.6vw,34px);
+  line-height:1;letter-spacing:.04em;
+}
+html[lang="ar"] .edition-stamp .es-big{font-family:var(--body);font-weight:900}
+.edition-stamp .es-sub{
+  display:block;margin-top:7px;font-size:11px;font-weight:700;letter-spacing:.22em;
+}
+html[lang="ar"] .edition-stamp .es-sub{font-family:var(--body);letter-spacing:0;font-size:13px}
+.edition-stamp:hover{transform:rotate(-4deg) scale(1.03)}
+.edition-stamp:active,.edition-stamp.pressing{
+  transform:rotate(-6deg) scale(.94);box-shadow:0 6px 22px rgba(225,6,0,.28);
+}
+.edition-stamp .ink-dot{
+  position:absolute;width:5px;height:5px;border-radius:50%;background:var(--red);
+  pointer-events:none;opacity:0;
+}
+.edition-stamp.splatter .ink-dot{animation:inkFly .55s ease-out forwards}
+@keyframes inkFly{
+  0%{opacity:.9;transform:translate(0,0) scale(1)}
+  100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.4)}
+}
+.stamp-meta{
+  font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.14em;
+  text-transform:uppercase;text-align:center;line-height:1.7;
+}
+html[lang="ar"] .stamp-meta{font-family:var(--body);letter-spacing:0;font-size:14px}
+.stamp-meta .hint{opacity:.6;font-weight:400}
+@media(max-width:760px){
+  .colophon{grid-template-columns:1fr}
+  .colo-row .ck{flex-basis:92px}
+  .stamp-zone{align-items:flex-start}
+}
+@media (prefers-reduced-motion: reduce){
+  .edition-stamp{transition:none}
+  .edition-stamp:hover,.edition-stamp:active{transform:rotate(-6deg)}
+  .edition-stamp.splatter .ink-dot{animation:none}
+}
+
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion: reduce){
   html{scroll-behavior:auto}
@@ -1736,6 +1814,99 @@ setLang = function(next){ _setLang(next); splitAllTitles(); requestAnimationFram
     }, {threshold:.6});
     painted.forEach(function(p){ io.observe(p.el); });
   }
+})();
+
+
+/* ---------------- colophon + edition stamp (round 8) ---------------- */
+(function(){
+  var contact = document.getElementById("contact");
+  if(!contact) return;
+  var rows = [
+    {enK:"Type",    arK:"الحروف",
+     enV:"Anton, Archivo & Space Mono — Noto Kufi carries the Arabic.",
+     arV:"Anton وArchivo وSpace Mono — ونوتو كوفي شايل العربية."},
+    {enK:"Paper",   arK:"الورق",
+     enV:"Your screen, light or dark. It folds to any pocket.",
+     arV:"شاشتك، فاتحة أو غامقة. وبيتطبّق على أي جيب."},
+    {enK:"Ink",     arK:"الحبر",
+     enV:"Black, one red, and no grey areas anywhere.",
+     arV:"أسود، وأحمر واحد، وبلا أي مناطق رمادية."},
+    {enK:"Edition", arK:"الطبعة",
+     enV:"One of one — printed the moment you arrived.",
+     arV:"واحدة من واحدة — اتطبعت لحظة ما وصلت."},
+    {enK:"Signed",  arK:"التوقيع",
+     enV:"Mahmoud A. — Creative Developer. “I don't wait for doors. I build them.”",
+     arV:"Mahmoud A. — Creative Developer. «ما بستنّاش باب يتفتح. ببنيه.»"}
+  ];
+  var wrap = document.createElement("div");
+  wrap.className = "colophon";
+  var left = document.createElement("div");
+  left.innerHTML = "<h3></h3><div class='colo-rows'></div>";
+  var rowsEl = left.querySelector(".colo-rows");
+  rows.forEach(function(){
+    var r = document.createElement("div");
+    r.className = "colo-row";
+    r.innerHTML = "<span class='ck'></span><span class='cv'></span>";
+    rowsEl.appendChild(r);
+  });
+  var zone = document.createElement("div");
+  zone.className = "stamp-zone";
+  var stamp = document.createElement("button");
+  stamp.type = "button";
+  stamp.className = "edition-stamp";
+  stamp.innerHTML = "<span class='es-big'></span><span class='es-sub'></span>";
+  for(var i=0;i<10;i++){
+    var d = document.createElement("i");
+    d.className = "ink-dot";
+    var ang = (i/10)*Math.PI*2, dist = 46 + (i%3)*22;
+    d.style.left = "50%"; d.style.top = "50%";
+    d.style.setProperty("--dx", Math.cos(ang)*dist + "px");
+    d.style.setProperty("--dy", Math.sin(ang)*dist + "px");
+    stamp.appendChild(d);
+  }
+  var meta = document.createElement("div");
+  meta.className = "stamp-meta";
+  meta.innerHTML = "<span class='imp'></span><br><span class='hint'></span>";
+  zone.appendChild(stamp); zone.appendChild(meta);
+  wrap.appendChild(left); wrap.appendChild(zone);
+  contact.appendChild(wrap);
+
+  var impressions = 1;
+  function paintColophon(){
+    var ar = lang === "ar";
+    left.querySelector("h3").innerHTML = ar
+      ? "بيانات الطبعة<span class='r'>.</span>"
+      : "Colophon<span class='r'>.</span>";
+    var els = rowsEl.children;
+    rows.forEach(function(r, idx){
+      els[idx].querySelector(".ck").textContent = ar ? r.arK : r.enK;
+      els[idx].querySelector(".cv").textContent = ar ? r.arV : r.enV;
+    });
+    stamp.querySelector(".es-big").textContent = ar ? "طبعة واحدة فقط" : "Edition of one";
+    stamp.querySelector(".es-sub").textContent = "Mahmoud A. — " +
+      new Date().toLocaleDateString(ar ? "ar-EG" : "en-GB",
+        {day:"2-digit", month:"short", year:"numeric"});
+    stamp.setAttribute("aria-label", ar ? "اختم الطبعة" : "Press the edition stamp");
+    meta.querySelector(".imp").textContent = ar
+      ? "طبعة رقم " + impressions.toLocaleString("ar-EG")
+      : "Impression № " + impressions;
+    meta.querySelector(".hint").textContent = ar
+      ? "اضغط الختم — كل ضغطة طبعة جديدة"
+      : "Press the stamp — every press is a new impression";
+  }
+  paintColophon();
+  var _sl8 = setLang;
+  setLang = function(next){ _sl8(next); paintColophon(); };
+  stamp.addEventListener("click", function(){
+    impressions++;
+    paintColophon();
+    if(reduced) return;
+    stamp.classList.remove("splatter");
+    void stamp.offsetWidth;
+    stamp.classList.add("pressing","splatter");
+    setTimeout(function(){ stamp.classList.remove("pressing"); }, 190);
+    setTimeout(function(){ stamp.classList.remove("splatter"); }, 600);
+  });
 })();
 
 document.getElementById("toTop").addEventListener("click", function(){
