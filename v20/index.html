@@ -77,6 +77,27 @@ h2{font-weight:900;font-style:italic;text-transform:uppercase;font-size:clamp(46
 .mqTrack{display:inline-flex;will-change:transform}
 #scrollbar2{position:fixed;top:0;left:0;right:0;height:5px;background:#ff4d00;transform-origin:0 50%;transform:scaleX(0);z-index:99}
 footer{font-family:'Space Mono',monospace;font-size:12px;text-transform:uppercase;letter-spacing:.2em}
+/* kinetic velocity round: hero repair + velocity type + momentum rail */
+.hero{flex-direction:column;justify-content:center;padding-bottom:140px}
+.heroGrid{position:relative;z-index:2}
+.marquee{position:absolute;bottom:36px;left:0;right:0;z-index:3}
+h1,h2{transform:skewX(var(--kskew,0deg)) scaleY(var(--kstretch,1));transform-origin:0 100%;will-change:transform}
+[dir=rtl] h1,[dir=rtl] h2{transform-origin:100% 100%}
+#projects{scrollbar-width:none;touch-action:pan-y}
+#projects::-webkit-scrollbar{display:none}
+#projects.dragging{cursor:grabbing}
+#projects .project{transform:skewX(var(--rskew,0deg));transition:opacity .8s ease,background .2s}
+.railHud{display:flex;align-items:center;gap:18px;margin-top:4px;font-family:'Space Mono',monospace;font-size:13px;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
+.railBar{flex:1;height:3px;background:#1413102b;overflow:hidden}
+[data-theme=dark] .railBar{background:#faf7f02e}
+.railBar i{display:block;height:100%;background:#ff4d00;transform:scaleX(0);transform-origin:0 50%}
+[dir=rtl] .railBar i{transform-origin:100% 50%}
+@media(max-width:820px){.hero{padding-top:104px;padding-bottom:118px}
+ .hero .heroGrid{grid-template-columns:1fr}
+ .heroText h1{font-size:clamp(54px,15.5vw,72px)}
+ .hero #portraitWrap{width:min(320px,80vw);margin:36px auto 0;box-shadow:12px 12px 0 #ff4d00}
+ .marquee{bottom:18px}
+ .giant{font-size:44vw;top:9%}}
 </style></head>
 <body class="" data-default-theme="light">
 <header><a class="logo" href="#">MAHMOUD A.</a>
@@ -166,8 +187,56 @@ const bar=document.createElement('div');bar.id='scrollbar2';document.body.append
 addEventListener('scroll',()=>{const h=document.documentElement;bar.style.transform=`scaleX(${scrollY/(h.scrollHeight-innerHeight||1)})`},{passive:true});
 })();
 
-(function(){const el=document.getElementById('projects');let down=false,sx=0,sl=0;
-el.addEventListener('pointerdown',e=>{down=true;sx=e.clientX;sl=el.scrollLeft;el.setPointerCapture(e.pointerId)});
-el.addEventListener('pointermove',e=>{if(down)el.scrollLeft=sl-(e.clientX-sx)});
-['pointerup','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>down=false));})();
+// kinetic velocity system: scroll speed shears + stretches the display type
+// through a damped spring (fast flick = hard lean, stop = wobble back upright),
+// and the work rail drags with sampled-velocity momentum, card shear and a
+// mono counter/progress HUD
+(function(){const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const root=document.documentElement;
+// --- scroll-velocity type spring ---
+let lastY=scrollY,skew=0,sv=0;
+if(!reduced){(function loop(){const dy=scrollY-lastY;lastY=scrollY;
+ const target=Math.max(-12,Math.min(12,dy*.55));
+ sv+=(target-skew)*.11-sv*.36;skew+=sv;
+ if(Math.abs(skew)<.005&&Math.abs(sv)<.005){skew=0;sv=0}
+ root.style.setProperty('--kskew',skew.toFixed(3)+'deg');
+ root.style.setProperty('--kstretch',(1+Math.min(.13,Math.abs(skew)*.013)).toFixed(4));
+ window.__kineticSkew=+skew.toFixed(3);
+ requestAnimationFrame(loop)})()}
+// --- work rail: momentum drag + HUD ---
+const rail=document.getElementById('projects');if(!rail)return;
+const hud=document.createElement('div');hud.className='railHud';
+hud.innerHTML='<span class="railHint"></span><span class="railBar"><i></i></span><span class="railCount">01 / 04</span>';
+rail.after(hud);
+const hint=hud.querySelector('.railHint'),fill=hud.querySelector('.railBar i'),count=hud.querySelector('.railCount');
+const setHint=()=>{hint.textContent=document.documentElement.lang==='ar'?'اسحب ←→':'drag ⟷'};
+setHint();new MutationObserver(setHint).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+function hudUpdate(){const max=rail.scrollWidth-rail.clientWidth;
+ const pos=Math.abs(rail.scrollLeft),card=rail.children[0];
+ const step=card?card.offsetWidth+26:1;
+ const idx=Math.max(0,Math.min(3,Math.round(pos/step)));
+ count.textContent='0'+(idx+1)+' / 04';
+ fill.style.transform='scaleX('+(max>0?Math.min(1,pos/max):0)+')';
+ window.__railIndex=idx}
+rail.addEventListener('scroll',hudUpdate,{passive:true});hudUpdate();
+let down=false,sx=0,sl=0,lx=0,lt=0,vx=0,moved=0,raf=null;
+rail.addEventListener('pointerdown',e=>{if(e.button&&e.button!==0)return;
+ down=true;moved=0;cancelAnimationFrame(raf);sx=lx=e.clientX;sl=rail.scrollLeft;
+ lt=performance.now();vx=0;rail.style.scrollSnapType='none';
+ rail.classList.add('dragging');rail.setPointerCapture(e.pointerId)});
+rail.addEventListener('pointermove',e=>{if(!down)return;
+ const now=performance.now(),dt=Math.max(1,now-lt);
+ vx=.75*((e.clientX-lx)/dt)+.25*vx;lx=e.clientX;lt=now;
+ moved=Math.max(moved,Math.abs(e.clientX-sx));
+ rail.scrollLeft=sl-(e.clientX-sx)},{passive:true});
+function release(){if(!down)return;down=false;rail.classList.remove('dragging');
+ let v=-vx*16; // px per frame of scroll travel
+ if(reduced||Math.abs(v)<1.2){rail.style.scrollSnapType='';hudUpdate();return}
+ (function fling(){rail.scrollLeft+=v;v*=.94;
+  rail.style.setProperty('--rskew',Math.max(-7,Math.min(7,-v*.16)).toFixed(2)+'deg');
+  if(Math.abs(v)>.6){raf=requestAnimationFrame(fling)}
+  else{rail.style.setProperty('--rskew','0deg');rail.style.scrollSnapType='';hudUpdate()}})()}
+['pointerup','pointercancel'].forEach(ev=>rail.addEventListener(ev,release));
+rail.addEventListener('click',e=>{if(moved>8){e.preventDefault();e.stopPropagation();moved=0}},true);
+addEventListener('resize',hudUpdate)})();
 </script></body></html>
