@@ -635,6 +635,60 @@ html[lang="ar"] .plate-strip b{font-family:var(--body);letter-spacing:0;font-siz
   .plate-strip{transition:none}
 }
 
+
+/* ---------- jump lines + endmark (round 7) ---------- */
+.jump-line{
+  display:flex;align-items:baseline;gap:14px;margin-top:clamp(44px,6vw,84px);
+  padding:14px 4px;border-top:3px solid var(--ink);border-bottom:1px solid var(--ink);
+  color:var(--ink);text-decoration:none;position:relative;
+  font-family:var(--mono);font-size:13px;font-weight:700;
+  letter-spacing:.14em;text-transform:uppercase;line-height:1.3;
+  transition:background .25s ease,color .25s ease,padding-inline .25s ease;
+}
+html[lang="ar"] .jump-line{font-family:var(--body);letter-spacing:0;font-size:15px}
+.jump-line .jl-k{color:var(--red);white-space:nowrap;transition:color .25s ease}
+.jump-line .jl-leader{
+  flex:1 1 auto;min-width:24px;height:8px;align-self:center;
+  background-image:radial-gradient(circle,currentColor 1.6px,transparent 1.8px);
+  background-size:12px 8px;background-repeat:repeat-x;background-position:0 50%;
+  opacity:.55;transform:scaleX(0);transform-origin:0 50%;
+  transition:transform 1.1s cubic-bezier(.16,1,.3,1) .1s,opacity .25s ease;
+}
+html[dir="rtl"] .jump-line .jl-leader{transform-origin:100% 50%}
+.jump-line.in .jl-leader{transform:scaleX(1)}
+.jump-line .jl-dest{white-space:nowrap}
+.jump-line .jl-dest b{
+  background:var(--red);color:#fff;padding:2px 7px;margin-inline-end:8px;
+  font-weight:700;transition:background .25s ease,color .25s ease;
+}
+.jump-line .jl-arrow{display:inline-block;color:var(--red);transition:color .25s ease}
+.jump-line:hover,.jump-line:focus-visible{
+  background:var(--red);color:#fff;padding-inline:14px;outline:none;
+}
+.jump-line:hover .jl-k,.jump-line:focus-visible .jl-k,
+.jump-line:hover .jl-arrow,.jump-line:focus-visible .jl-arrow{color:#fff}
+.jump-line:hover .jl-leader,.jump-line:focus-visible .jl-leader{opacity:.9}
+.jump-line:hover .jl-dest b,.jump-line:focus-visible .jl-dest b{background:#fff;color:var(--red)}
+.jump-line:hover .jl-arrow{animation:jlNudge .7s ease-in-out infinite alternate}
+@keyframes jlNudge{from{transform:translateY(-2px)}to{transform:translateY(3px)}}
+.endmark{
+  display:flex;align-items:center;gap:12px;margin-top:clamp(40px,5vw,64px);
+  font-family:var(--mono);font-size:12px;font-weight:700;
+  letter-spacing:.14em;text-transform:uppercase;opacity:.85;
+}
+html[lang="ar"] .endmark{font-family:var(--body);letter-spacing:0;font-size:14px}
+.endmark i{width:14px;height:14px;background:var(--red);flex:0 0 auto}
+@media(max-width:760px){
+  .jump-line{font-size:11px;gap:9px;flex-wrap:wrap}
+  html[lang="ar"] .jump-line{font-size:13px}
+  .jump-line .jl-dest{white-space:normal}
+}
+@media (prefers-reduced-motion: reduce){
+  .jump-line .jl-leader{transform:scaleX(1);transition:none}
+  .jump-line:hover .jl-arrow{animation:none}
+  .jump-line{transition:none}
+}
+
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion: reduce){
   html{scroll-behavior:auto}
@@ -1620,6 +1674,68 @@ setLang = function(next){ _setLang(next); splitAllTitles(); requestAnimationFram
   paintPlates();
   var _sl6 = setLang;
   setLang = function(next){ _sl6(next); paintPlates(); };
+})();
+
+
+/* ---------------- jump lines + endmark (round 7) ---------------- */
+(function(){
+  var jumps = [
+    {from:"about",    to:"#work",     enK:"Continued", arK:"يُستكمل",
+     enD:"<b>02</b>Selected Work",       arD:"<b>٠٢</b>الشغل المختار"},
+    {from:"work",     to:"#services", enK:"Continued", arK:"يُستكمل",
+     enD:"<b>03</b>Services + Skills",   arD:"<b>٠٣</b>خدمات + مهارات"},
+    {from:"services", to:"#contact",  enK:"Continued", arK:"يُستكمل",
+     enD:"<b>04</b>Contact — last page", arD:"<b>٠٤</b>تواصل — آخر صفحة"}
+  ];
+  var painted = [];
+  jumps.forEach(function(j){
+    var sec = document.getElementById(j.from);
+    if(!sec) return;
+    var a = document.createElement("a");
+    a.className = "jump-line"; a.href = j.to;
+    a.innerHTML = '<span class="jl-k"></span>' +
+      '<span class="jl-leader" aria-hidden="true"></span>' +
+      '<span class="jl-dest"></span>' +
+      '<span class="jl-arrow" aria-hidden="true">↓</span>';
+    sec.appendChild(a);
+    painted.push({el:a, j:j});
+  });
+  var contact = document.getElementById("contact");
+  var endmark = null;
+  if(contact){
+    endmark = document.createElement("div");
+    endmark.className = "endmark";
+    endmark.innerHTML = '<i aria-hidden="true"></i><span></span>';
+    contact.appendChild(endmark);
+  }
+  function paintJumps(){
+    var ar = lang === "ar";
+    painted.forEach(function(p){
+      p.el.querySelector(".jl-k").textContent = ar ? p.j.arK : p.j.enK;
+      p.el.querySelector(".jl-dest").innerHTML = ar ? p.j.arD : p.j.enD;
+      p.el.setAttribute("aria-label",
+        (ar ? p.j.arK + " — " : p.j.enK + " — ") +
+        p.el.querySelector(".jl-dest").textContent);
+    });
+    if(endmark){
+      endmark.querySelector("span").textContent = ar
+        ? "نهاية العدد. أما الباب فمفتوح."
+        : "End of issue. The door, however, is open.";
+    }
+  }
+  paintJumps();
+  var _sl7 = setLang;
+  setLang = function(next){ _sl7(next); paintJumps(); };
+  if(reduced || !("IntersectionObserver" in window)){
+    painted.forEach(function(p){ p.el.classList.add("in"); });
+  } else {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); }
+      });
+    }, {threshold:.6});
+    painted.forEach(function(p){ io.observe(p.el); });
+  }
 })();
 
 document.getElementById("toTop").addEventListener("click", function(){
