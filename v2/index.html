@@ -338,6 +338,49 @@ html[data-theme="dark"] .postmark{color:#8ecdf0;mix-blend-mode:screen}
 }
 
 
+
+/* --- round8: album page-curl navigation --- */
+.page-curl{position:fixed;bottom:0;inset-inline-end:0;z-index:56;
+  width:var(--curl,122px);height:var(--curl,122px);
+  background:none;border:0;padding:0;cursor:pointer;
+  filter:drop-shadow(-7px -7px 8px rgba(28,23,16,.42));
+  transition:width .38s cubic-bezier(.2,1.45,.4,1),height .38s cubic-bezier(.2,1.45,.4,1)}
+.page-curl:hover,.page-curl:focus-visible{--curl:150px}
+.page-curl:focus-visible{outline:3px dashed #d6336c;outline-offset:-6px}
+.pc-fold{position:absolute;inset:0;pointer-events:none;
+  clip-path:polygon(100% 0,100% 100%,0 100%);
+  background:
+    linear-gradient(315deg,transparent 49.2%,rgba(28,23,16,.85) 49.7%,transparent 50.6%),
+    linear-gradient(315deg,#cdb37c 0%,#ecd9a8 30%,#fff8e2 58%,#e3cf9c 100%)}
+html[dir="rtl"] .page-curl{filter:drop-shadow(7px -7px 8px rgba(28,23,16,.42))}
+html[dir="rtl"] .pc-fold{clip-path:polygon(0 0,0 100%,100% 100%);
+  background:
+    linear-gradient(45deg,transparent 49.2%,rgba(28,23,16,.85) 49.7%,transparent 50.6%),
+    linear-gradient(45deg,#cdb37c 0%,#ecd9a8 30%,#fff8e2 58%,#e3cf9c 100%)}
+html[data-theme="dark"] .pc-fold{background:
+    linear-gradient(315deg,transparent 49.2%,rgba(255,250,230,.5) 49.7%,transparent 50.6%),
+    linear-gradient(315deg,#241e12 0%,#3a3220 40%,#57492c 78%,#6b5a36 100%)}
+html[data-theme="dark"][dir="rtl"] .pc-fold{background:
+    linear-gradient(45deg,transparent 49.2%,rgba(255,250,230,.5) 49.7%,transparent 50.6%),
+    linear-gradient(45deg,#241e12 0%,#3a3220 40%,#57492c 78%,#6b5a36 100%)}
+.pc-label{position:absolute;bottom:12px;inset-inline-end:8px;max-width:138px;
+  font-family:var(--hand);font-weight:700;font-size:1.02rem;line-height:1.12;
+  color:#1c1710;background:#ffd43b;border:2.5px solid #1c1710;border-radius:999px;
+  padding:5px 12px 6px;transform:rotate(-4deg);text-align:center;
+  box-shadow:3px 3px 0 rgba(28,23,16,.85);pointer-events:none;
+  transition:transform .3s cubic-bezier(.2,1.5,.4,1)}
+html[dir="rtl"] .pc-label{transform:rotate(4deg)}
+.page-curl:hover .pc-label,.page-curl:focus-visible .pc-label{transform:rotate(-1deg) translateY(-4px) scale(1.05)}
+html[dir="rtl"] .page-curl:hover .pc-label{transform:rotate(1deg) translateY(-4px) scale(1.05)}
+.pc-label small{display:block;font-family:var(--body);font-weight:700;
+  font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;opacity:.72}
+@media(max-width:640px){
+  .page-curl{--curl:96px}
+  .page-curl:hover,.page-curl:focus-visible{--curl:118px}
+  .pc-label{font-size:.86rem;max-width:112px;bottom:9px;inset-inline-end:5px;padding:4px 9px 5px}}
+@media(prefers-reduced-motion:reduce){
+  .page-curl,.pc-label{transition:none}}
+
 /* --- round7: adhesive ghost + peel curl --- */
 .sticker-ghost{position:absolute;z-index:1;pointer-events:none;opacity:0;
   border:2.5px dashed rgba(28,23,16,.62);
@@ -1207,6 +1250,62 @@ html[data-theme="dark"] mark.hl-s{background-image:linear-gradient(100deg,rgba(1
       stickers.forEach(function(el){ if(el._ghost){ geometry(el); refresh(el); } });
     }, {passive:true});
     setInterval(function(){ stickers.forEach(refresh); }, 450);
+  })();
+
+  /* album page-curl: the folded corner turns to the next page (round 8) */
+  (function(){
+    var pages = [
+      {id:"top",      en:"About",    ar:"عني"},
+      {id:"about",    en:"Work",     ar:"الشغل"},
+      {id:"work",     en:"Services", ar:"الخدمات"},
+      {id:"services", en:"Contact",  ar:"التواصل"},
+      {id:"contact",  en:"the cover",ar:"الغلاف"}
+    ];
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "page-curl";
+    btn.innerHTML = '<span class="pc-fold" aria-hidden="true"></span>' +
+      '<span class="pc-label"><small></small><span></span></span>';
+    document.body.appendChild(btn);
+    var small = btn.querySelector("small");
+    var text = btn.querySelector(".pc-label span");
+    var current = 0;
+    function isAr(){ return document.documentElement.lang === "ar"; }
+    function paint(){
+      var ar = isAr(), last = current === pages.length - 1;
+      small.textContent = ar ? ("صفحة " + (current + 1) + " من " + pages.length)
+                             : ("page " + (current + 1) + " of " + pages.length);
+      text.textContent = last
+        ? (ar ? "ارجع للغلاف ↑" : "back to the cover ↑")
+        : (ar ? ("اقلب الصفحة ↓ " + pages[current].ar)
+              : ("turn the page ↓ " + pages[current].en));
+      btn.setAttribute("aria-label", text.textContent);
+    }
+    function measure(){
+      var y = window.scrollY + window.innerHeight * .45, idx = 0;
+      pages.forEach(function(p, i){
+        var el = document.getElementById(p.id);
+        if(el && el.offsetTop <= y) idx = i;
+      });
+      if(idx !== current){ current = idx; paint(); }
+    }
+    var ticking = false;
+    window.addEventListener("scroll", function(){
+      if(ticking) return; ticking = true;
+      requestAnimationFrame(function(){ ticking = false; measure(); });
+    }, {passive:true});
+    window.addEventListener("resize", measure, {passive:true});
+    new MutationObserver(paint).observe(document.documentElement,
+      {attributes:true, attributeFilter:["lang","dir"]});
+    btn.addEventListener("click", function(){
+      var target = current === pages.length - 1
+        ? document.getElementById("top")
+        : document.getElementById(pages[current + 1].id);
+      if(!target) return;
+      var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      target.scrollIntoView({behavior: reduced ? "auto" : "smooth", block:"start"});
+    });
+    measure(); paint();
   })();
 
 })();
