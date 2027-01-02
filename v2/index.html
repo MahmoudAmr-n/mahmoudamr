@@ -339,6 +339,47 @@ html[data-theme="dark"] .postmark{color:#8ecdf0;mix-blend-mode:screen}
 
 
 
+
+/* --- round9: pop-up book services --- */
+.serv-grid{perspective:1100px}
+.serv{position:relative;transform-origin:50% 100%}
+.serv::before{content:"";position:absolute;left:6%;right:6%;bottom:-16px;height:22px;
+  border-radius:50%;background:radial-gradient(ellipse at center,rgba(28,23,16,.34),transparent 68%);
+  transform:scaleX(.35);opacity:0;z-index:-1;pointer-events:none;
+  transition:transform .9s cubic-bezier(.2,1.3,.36,1),opacity .5s}
+.serv::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(to top,rgba(28,23,16,.42),rgba(28,23,16,.08) 46%,transparent 68%);
+  opacity:1;transition:opacity .85s ease}
+.serv.rv:not(.in){opacity:0;transform:perspective(1100px) rotateX(-76deg) translateY(14px)}
+.serv.rv.in{opacity:1;transform:perspective(1100px) rotateX(0deg) rotate(var(--rr,0deg));
+  transition:opacity .35s ease,transform .95s cubic-bezier(.18,1.42,.34,1)}
+.serv.rv.in::before{transform:scaleX(1);opacity:1}
+.serv.rv.in::after{opacity:0}
+.serv:nth-child(1){transition-delay:0s}.serv:nth-child(2){transition-delay:.13s}
+.serv:nth-child(3){transition-delay:.26s}.serv:nth-child(4){transition-delay:.39s}
+.serv:nth-child(1)::after,.serv:nth-child(1)::before{transition-delay:0s}
+.serv:nth-child(2)::after,.serv:nth-child(2)::before{transition-delay:.13s}
+.serv:nth-child(3)::after,.serv:nth-child(3)::before{transition-delay:.26s}
+.serv:nth-child(4)::after,.serv:nth-child(4)::before{transition-delay:.39s}
+.serv.rv.in:hover{transform:perspective(1100px) rotateX(0deg) rotate(0deg) translateY(-5px);
+  transition:transform .25s}
+.serv:focus-visible{outline:3px dashed #d6336c;outline-offset:5px}
+@keyframes popupStand{
+  0%{transform:perspective(1100px) rotateX(-76deg) translateY(14px)}
+  62%{transform:perspective(1100px) rotateX(7deg) rotate(var(--rr,0deg))}
+  82%{transform:perspective(1100px) rotateX(-3deg) rotate(var(--rr,0deg))}
+  100%{transform:perspective(1100px) rotateX(0deg) rotate(var(--rr,0deg))}}
+.serv.repop{animation:popupStand .85s cubic-bezier(.18,1.3,.34,1)}
+.popup-hint{font-family:var(--hand);font-weight:700;font-size:1.28rem;line-height:1.2;
+  margin:-6px 0 26px;transform:rotate(-1.1deg);color:var(--ink);opacity:.88}
+html[dir="rtl"] .popup-hint{transform:rotate(1.1deg)}
+@media(max-width:640px){.popup-hint{font-size:1.12rem;margin-bottom:20px}}
+@media(prefers-reduced-motion:reduce){
+  .serv.rv:not(.in),.serv.rv.in{opacity:1;transform:rotate(var(--rr,0deg));transition:none}
+  .serv::after{opacity:0;transition:none}
+  .serv::before{transform:scaleX(1);opacity:1;transition:none}
+  .serv.repop{animation:none}}
+
 /* --- round8: album page-curl navigation --- */
 .page-curl{position:fixed;bottom:0;inset-inline-end:0;z-index:56;
   width:var(--curl,122px);height:var(--curl,122px);
@@ -1306,6 +1347,34 @@ html[data-theme="dark"] mark.hl-s{background-image:linear-gradient(100deg,rgba(1
       target.scrollIntoView({behavior: reduced ? "auto" : "smooth", block:"start"});
     });
     measure(); paint();
+  })();
+
+  /* pop-up book services: cards stand up from their crease (round 9) */
+  (function(){
+    var grid = document.querySelector(".serv-grid");
+    if(!grid) return;
+    var hint = document.createElement("p");
+    hint.className = "popup-hint";
+    hint.setAttribute("data-en", "📖 a pop-up page — they stand up as you arrive. tap one to pop it again!");
+    hint.setAttribute("data-ar", "📖 صفحة منبثقة — بيقوموا يقفوا لما توصل. دوس على واحدة تنطّ تاني!");
+    hint.textContent = document.documentElement.lang === "ar"
+      ? hint.getAttribute("data-ar") : hint.getAttribute("data-en");
+    grid.parentNode.insertBefore(hint, grid);
+    var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    grid.querySelectorAll(".serv").forEach(function(card){
+      card.tabIndex = 0;
+      function repop(){
+        if(reduced.matches) return;
+        card.classList.remove("repop");
+        void card.offsetWidth;
+        card.classList.add("repop");
+      }
+      card.addEventListener("click", repop);
+      card.addEventListener("keydown", function(e){
+        if(e.key === "Enter" || e.key === " "){ e.preventDefault(); repop(); }
+      });
+      card.addEventListener("animationend", function(){ card.classList.remove("repop"); });
+    });
   })();
 
 })();
