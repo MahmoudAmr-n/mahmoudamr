@@ -76,6 +76,41 @@ h2{font-family:Fraunces,serif;font-style:italic}
 .s5{top:46%;left:1%;transform:rotate(-11deg)}.s6{top:54%;right:2%;transform:rotate(9deg)}
 #scrollbar2{position:fixed;top:0;left:0;right:0;height:5px;background:repeating-linear-gradient(90deg,#c0392b 0 18px,#2456a6 18px 36px);transform-origin:0 50%;transform:scaleX(0);z-index:99}
 footer{font-family:Caveat,cursive;font-size:24px}
+/* first-day postmark + artistamps (round: postal cancellation system) */
+.postmark{position:absolute;top:-38px;left:-42px;direction:ltr;width:300px;max-width:78vw;z-index:6;background:none;border:0;padding:0;cursor:pointer;transform:rotate(var(--pmr,-8deg));opacity:0;color:#2456a6;mix-blend-mode:multiply}
+[data-theme=dark] .postmark{color:#7aa7e8;mix-blend-mode:normal}
+.postmark svg{width:100%;height:auto;display:block;overflow:visible}
+.pmRing{fill:none;stroke:currentColor;stroke-width:3;opacity:.85}
+.pmRing.thin{stroke-width:1.6}
+.pmArcText{font-size:10.5px;font-weight:800;letter-spacing:2.6px;fill:currentColor;opacity:.9}
+.pmCentre{font-size:13px;font-weight:900;letter-spacing:1.5px;fill:currentColor;text-anchor:middle}
+.pmDate{font-size:11px;font-weight:700;letter-spacing:1px;fill:currentColor;text-anchor:middle}
+.pmWaves{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;opacity:.75;stroke-dasharray:340;stroke-dashoffset:340}
+@keyframes pmStamp{0%{opacity:0;scale:1.9}55%{opacity:1;scale:.94}75%{scale:1.03}100%{opacity:1;scale:1}}
+@keyframes pmDraw{to{stroke-dashoffset:0}}
+.postmark.stamped{animation:pmStamp .45s cubic-bezier(.2,1.4,.3,1) both}
+.postmark.stamped .pmWaves{animation:pmDraw .8s .18s ease-out both}
+.postmark:focus-visible{outline:3px dashed #c0392b;outline-offset:4px}
+.project::before{display:none}
+.artistamp{position:absolute;top:58px;inset-inline-end:16px;width:62px;height:76px;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:#fffdf6;border:2px dashed #aebbd2;padding:5px;transform:rotate(6deg);box-shadow:0 6px 16px #26324a2b;transition:transform .25s cubic-bezier(.2,1.6,.3,1);pointer-events:none}
+.artistamp::before{content:'';position:absolute;inset:5px;border:1.6px solid #fff9}
+.artistamp b,.artistamp i,.artistamp u{position:relative;z-index:1}
+.as1::before{background:#2456a6}.as2::before{background:#c0392b}.as3::before{background:#1d7a5f}.as4::before{background:#7a4a9e}
+.artistamp b{font-size:24px;line-height:1;color:#fff}
+.artistamp i{font-style:normal;font-size:8.5px;font-weight:800;letter-spacing:.08em;color:#fff;text-align:center}
+.artistamp u{text-decoration:none;font-size:8px;font-weight:700;color:#ffffffcc}
+.artistamp svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.asWaves{fill:none;stroke:#26324a;stroke-width:2.4;stroke-linecap:round;opacity:.55;stroke-dasharray:260;stroke-dashoffset:260}
+.project.cancelled .asWaves{animation:pmDraw .9s .15s ease-out both}
+.project:hover .artistamp{transform:rotate(-3deg) scale(1.1)}
+.project h3{padding-inline-end:66px}
+@media(max-width:820px){.hero .heroGrid{grid-template-columns:1fr}.hero{padding-top:104px}
+ #portraitWrap{width:min(340px,86vw);margin:34px auto 0}
+ .heroText h1{font-size:clamp(52px,15vw,72px)}
+ .role{letter-spacing:.06em}
+ .postmark{width:215px;top:-28px;left:-4px}
+ .s1{display:none}
+ .artistamp{width:54px;height:66px;top:52px}}
 </style></head>
 <body class="" data-default-theme="light">
 <header><a class="logo" href="#">MAHMOUD A.</a>
@@ -171,4 +206,46 @@ s.addEventListener('pointerdown',e=>{drag=true;cancelAnimationFrame(raf);s.setPo
 s.addEventListener('pointermove',e=>{if(!drag)return;vx=e.clientX-px-dx;vy=e.clientY-py-dy;dx=e.clientX-px;dy=e.clientY-py;s.style.translate=`${dx}px ${dy}px`});
 s.addEventListener('pointerup',()=>{drag=false;s.classList.remove('held');(function fling(){dx+=vx;dy+=vy;vx*=.92;vy*=.92;s.style.translate=`${dx}px ${dy}px`;if(Math.abs(vx)+Math.abs(vy)>.4)raf=requestAnimationFrame(fling)})()});
 s.addEventListener('dblclick',()=>{cancelAnimationFrame(raf);s.style.transition='translate .6s cubic-bezier(.2,1.6,.3,1)';dx=dy=0;s.style.translate='0 0';setTimeout(()=>s.style.transition='',650)});});})();
+
+// first-day-cover postmark + artistamps: a circular dated postmark stamps
+// itself onto the portrait frame corner (click re-stamps at a fresh angle),
+// and each project carries a perforated artistamp whose wavy cancellation
+// lines draw themselves in as the card scrolls into view
+(function(){const wrap=document.getElementById('portraitWrap');if(!wrap)return;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const now=new Date(),MON=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+const dateStr=String(now.getDate()).padStart(2,'0')+' '+MON[now.getMonth()]+' '+now.getFullYear();
+const pm=document.createElement('button');pm.type='button';pm.className='postmark';
+const waves=[0,1,2,3].map(i=>{let d='M118 '+(38+i*18);for(let x=0;x<7;x++)d+=' q9 '+(i%2?7:-7)+' 18 0';return d}).join('');
+pm.innerHTML='<svg viewBox="0 0 300 130" aria-hidden="true">'
+ +'<defs><path id="pmArc" d="M65,65 m-46,0 a46,46 0 1,1 92,0 a46,46 0 1,1 -92,0"/></defs>'
+ +'<circle cx="65" cy="65" r="60" class="pmRing"/><circle cx="65" cy="65" r="37" class="pmRing thin"/>'
+ +'<text class="pmArcText"><textPath href="#pmArc">MAHMOUD A. ★ FIRST DAY COVER ★ BUILD THE DOOR ★</textPath></text>'
+ +'<text x="65" y="60" class="pmCentre" data-pm="a"></text>'
+ +'<text x="65" y="78" class="pmDate">'+dateStr+'</text>'
+ +'<path class="pmWaves" d="'+waves+'"/></svg>';
+wrap.append(pm);
+let stamps=0;
+const setTexts=()=>{const ar=document.documentElement.lang==='ar';
+ pm.querySelector('[data-pm=a]').textContent=ar?'أول يوم':'FIRST DAY';
+ pm.setAttribute('aria-label',ar?'ختم بريدي — دوس عشان تختم تاني':'Postmark — click to stamp again');
+ pm.title=ar?'دوس… اختم تاني ✉':'click — stamp it again ✉'};
+setTexts();new MutationObserver(setTexts).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+function stampIt(){stamps++;pm.style.setProperty('--pmr',(-12+Math.random()*8).toFixed(1)+'deg');
+ pm.classList.remove('stamped');void pm.offsetWidth;pm.classList.add('stamped');
+ window.__postmarkStamps=stamps}
+pm.addEventListener('click',stampIt);
+setTimeout(stampIt,reduced?0:650);
+// artistamps on the four project cards
+const names=['OFINDER','TSMOM','T2 REMOTE','DS @DSHYPE'],icons=['✦','↗','⌁','★'];
+const cards=[...document.querySelectorAll('.project')];
+cards.forEach((c,i)=>{const s=document.createElement('span');
+ s.className='artistamp as'+(i+1);s.setAttribute('aria-hidden','true');
+ s.innerHTML='<b>'+icons[i]+'</b><i>'+names[i]+'</i><u>№'+(i+1)+' · MA</u>'
+  +'<svg viewBox="0 0 64 76"><path class="asWaves" d="M-4 22 q8 -7 16 0 t16 0 t16 0 t16 0 M-4 38 q8 -7 16 0 t16 0 t16 0 t16 0 M-4 54 q8 -7 16 0 t16 0 t16 0 t16 0"/></svg>';
+ c.append(s)});
+window.__artistamps=cards.length;
+const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){
+ en.target.classList.add('cancelled');io.unobserve(en.target)}}),{threshold:.35});
+cards.forEach(c=>io.observe(c))})();
 </script></body></html>
