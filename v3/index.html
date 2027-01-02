@@ -767,6 +767,52 @@ html[lang="ar"] .stamp-meta{font-family:var(--body);letter-spacing:0;font-size:1
   .edition-stamp.splatter .ink-dot{animation:none}
 }
 
+
+/* ---------- footnote apparatus (round 9) ---------- */
+.fn-ref{
+  font-family:var(--mono);font-size:.52em;font-weight:700;color:var(--red);
+  background:transparent;border:0;padding:.1em .18em;margin-inline-start:.08em;
+  vertical-align:super;line-height:1;cursor:pointer;border-radius:2px;
+  transition:background .18s ease,color .18s ease,transform .18s ease;
+}
+.fn-ref:hover{transform:translateY(-2px);text-decoration:underline;text-underline-offset:3px}
+.fn-ref:focus-visible{outline:2px dashed var(--red);outline-offset:2px}
+.fn-ref.open{background:var(--red);color:#fff;text-decoration:none}
+.fn-notes{margin-top:clamp(26px,3.4vw,42px);max-width:34em}
+.fn-head{
+  display:flex;align-items:baseline;gap:14px;
+  font-family:var(--mono);font-size:11px;font-weight:700;
+  letter-spacing:.18em;text-transform:uppercase;
+}
+html[lang="ar"] .fn-head{font-family:var(--body);letter-spacing:0;font-size:13px}
+.fn-head .fn-rule{flex:1;border-top:2px solid var(--ink);transform:translateY(-3px)}
+.fn-head .fn-hint{opacity:.55;font-weight:400;letter-spacing:.06em;text-transform:none}
+.fn-note{
+  display:grid;grid-template-rows:0fr;opacity:0;
+  transition:grid-template-rows .45s cubic-bezier(.22,1,.36,1),opacity .35s ease;
+}
+.fn-note>div{overflow:hidden;min-height:0}
+.fn-note.open{grid-template-rows:1fr;opacity:1}
+.fn-note p{
+  display:flex;gap:14px;padding:14px 2px 4px;
+  font-size:16px;line-height:1.65;
+}
+.fn-note .fn-no{
+  flex:0 0 auto;font-family:var(--mono);font-weight:700;color:var(--red);
+  font-size:13px;padding-top:3px;
+}
+.fn-note .fn-text{flex:1}
+.fn-note .fn-back{
+  background:transparent;border:0;color:var(--red);cursor:pointer;
+  font-family:var(--mono);font-size:13px;font-weight:700;padding:2px 4px;
+}
+.fn-note .fn-back:hover{text-decoration:underline}
+@media(max-width:760px){.fn-notes{max-width:none}.fn-note p{font-size:15px}}
+@media (prefers-reduced-motion: reduce){
+  .fn-ref,.fn-note{transition:none}
+  .fn-ref:hover{transform:none}
+}
+
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion: reduce){
   html{scroll-behavior:auto}
@@ -1907,6 +1953,106 @@ setLang = function(next){ _setLang(next); splitAllTitles(); requestAnimationFram
     setTimeout(function(){ stamp.classList.remove("pressing"); }, 190);
     setTimeout(function(){ stamp.classList.remove("splatter"); }, 600);
   });
+})();
+
+
+/* ---------------- footnote apparatus (round 9) ---------------- */
+(function(){
+  var copy = document.querySelector(".about-copy");
+  var quote = document.querySelector(".pullquote");
+  if(!copy || !quote) return;
+  var NOTES = [
+    {enAnchor:"find.", arAnchor:"لقيتهاش.",
+     en:"Not a complaint — a method. If the thing doesn't exist, the absence is the brief, and building it is the only honest reply.",
+     ar:"مش شكوى — دي طريقة شغل. لو الحاجة مش موجودة، غيابها هو التكليف نفسه، وبناها هو الرد الصادق الوحيد."},
+    {enAnchor:"lock", arAnchor:"القفل",
+     en:"Every closed door has a mechanism: a rule, a gatekeeper, a missing tool. Study the mechanism long enough and it stops being a wall — it becomes a spec.",
+     ar:"كل باب مقفول ليه آلية: قاعدة، أو بوّاب، أو أداة ناقصة. ادرس الآلية كفاية وهتبطّل تبقى حيطة — هتبقى مواصفات شغل."},
+    {enAnchor:"away.", arAnchor:"ميل.",
+     en:"People who are fighting for something real read interfaces the way editors read proofs: the lazy line gives itself away before the argument even starts.",
+     ar:"اللي بيحارب عشان حاجة حقيقية بيقرا الواجهات زي ما المحرّر بيقرا البروفة: السطر الكسول بيفضح نفسه قبل ما الحجة تبدأ."}
+  ];
+  var wrap = document.createElement("div");
+  wrap.className = "fn-notes";
+  wrap.innerHTML = "<div class='fn-head'><span class='fn-title'></span>" +
+    "<span class='fn-rule'></span><span class='fn-hint'></span></div>";
+  var noteEls = NOTES.map(function(_, i){
+    var n = document.createElement("div");
+    n.className = "fn-note"; n.id = "fn-note-" + (i + 1);
+    n.innerHTML = "<div><p><span class='fn-no'></span><span class='fn-text'></span>" +
+      "<button type='button' class='fn-back' aria-label='Back to text'>↩</button></p></div>";
+    wrap.appendChild(n);
+    return n;
+  });
+  quote.parentNode.insertBefore(wrap, quote.nextSibling);
+  var openIdx = -1;
+  function refs(){ return copy.querySelectorAll(".fn-ref"); }
+  function setOpen(i){
+    openIdx = i;
+    noteEls.forEach(function(n, j){ n.classList.toggle("open", j === i); });
+    refs().forEach(function(r, j){
+      r.classList.toggle("open", j === i);
+      r.setAttribute("aria-expanded", j === i ? "true" : "false");
+    });
+  }
+  function injectRefs(){
+    var ar = lang === "ar";
+    NOTES.forEach(function(note, i){
+      if(copy.querySelector(".fn-ref[data-fn='" + i + "']")) return;
+      var anchor = ar ? note.arAnchor : note.enAnchor;
+      var walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+      var node;
+      while((node = walker.nextNode())){
+        var at = node.nodeValue.indexOf(anchor);
+        if(at === -1) continue;
+        var host = node.parentNode;
+        var btn = document.createElement("button");
+        btn.type = "button"; btn.className = "fn-ref";
+        btn.dataset.fn = i;
+        btn.textContent = ar ? (i + 1).toLocaleString("ar-EG") : String(i + 1);
+        btn.setAttribute("aria-expanded", "false");
+        btn.setAttribute("aria-controls", "fn-note-" + (i + 1));
+        btn.setAttribute("aria-label", (ar ? "هامش " : "Footnote ") + (i + 1));
+        btn.addEventListener("click", function(){
+          setOpen(openIdx === i ? -1 : i);
+        });
+        if(host.classList && host.classList.contains("inkword")){
+          host.parentNode.insertBefore(btn, host.nextSibling);
+        } else {
+          var after = node.splitText(at + anchor.length);
+          host.insertBefore(btn, after);
+        }
+        return;
+      }
+    });
+  }
+  function paintNotes(){
+    var ar = lang === "ar";
+    wrap.querySelector(".fn-title").textContent = ar ? "هوامش" : "Notes";
+    wrap.querySelector(".fn-hint").textContent = ar
+      ? "دوس على علامة حمرا في النص" : "tap a red marker in the text";
+    noteEls.forEach(function(n, i){
+      n.querySelector(".fn-no").textContent =
+        (ar ? (i + 1).toLocaleString("ar-EG") : String(i + 1)) + ".";
+      n.querySelector(".fn-text").textContent = ar ? NOTES[i].ar : NOTES[i].en;
+      n.querySelector(".fn-back").setAttribute("aria-label",
+        ar ? "ارجع للنص" : "Back to text");
+    });
+    injectRefs();
+    setOpen(openIdx);
+  }
+  noteEls.forEach(function(n, i){
+    n.querySelector(".fn-back").addEventListener("click", function(){
+      setOpen(-1);
+      var r = refs()[i]; if(r) r.focus();
+    });
+  });
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape" && openIdx !== -1) setOpen(-1);
+  });
+  paintNotes();
+  var _sl9 = setLang;
+  setLang = function(next){ _sl9(next); paintNotes(); };
 })();
 
 document.getElementById("toTop").addEventListener("click", function(){
