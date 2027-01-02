@@ -71,6 +71,36 @@ h2{font-family:'Archivo Black';text-transform:uppercase;font-size:clamp(44px,8vw
 .mqTrack{display:inline-flex;will-change:transform}
 #scrollbar2{position:fixed;top:0;left:0;right:0;height:6px;background:#e63312;transform-origin:0 50%;transform:scaleX(0);z-index:99}
 footer{background:#111;color:#f2efe6;font-family:'Archivo Black';text-transform:uppercase}
+
+.hero{flex-direction:column;justify-content:center}
+.marquee{position:absolute;bottom:30px;left:-2%;right:-2%;z-index:3}
+h1{mix-blend-mode:normal;line-height:1.02;cursor:pointer;outline-offset:6px}
+h1:focus-visible{outline:3px dashed #e63312}
+.rn{display:inline-block;padding:.02em .09em;margin:.015em;box-shadow:3px 3px 0 #1118;transform:rotate(var(--r,0deg)) translateY(var(--y,0)) scale(var(--s,1)) rotate(var(--tw,0deg));transition:transform .12s steps(2)}
+.rn-a{background:#fffdf4;color:#111;font-family:'Archivo Black'}
+.rn-b{background:#111;color:#f2efe6;font-family:'Space Mono',monospace;font-weight:700}
+.rn-c{background:#e63312;color:#fff;font-family:Georgia,serif;font-style:italic;font-weight:700}
+.rn-d{background:#ffe600;color:#111;font-family:'Courier New',monospace;font-weight:700}
+.rn-e{background:#f2efe6;color:#111;font-family:Georgia,serif;font-weight:900;border:2px solid #111}
+.rn-f{background:#fff;color:#e63312;font-family:'Space Mono',monospace;font-weight:700}
+.rn:nth-child(3n){clip-path:polygon(2% 0,100% 3%,98% 100%,0 96%)}
+.rn:nth-child(4n){clip-path:polygon(0 4%,97% 0,100% 95%,3% 100%)}
+@keyframes rnSlap{0%{opacity:0;transform:rotate(var(--r)) translateY(-26px) scale(1.5)}60%{opacity:1;transform:rotate(var(--r)) translateY(3px) scale(.96)}100%{opacity:1}}
+.rn.slap{animation:rnSlap .34s steps(3) both}
+.rnHint{margin-bottom:16px;font-size:13px;font-weight:700;letter-spacing:.04em;opacity:.75;margin-top:10px;transform:rotate(-1deg)}
+.issueStamp{position:absolute;top:96px;inset-inline-end:4vw;z-index:4;border:3px double #e63312;color:#e63312;font-weight:700;font-size:13px;letter-spacing:.14em;padding:7px 12px;transform:rotate(6deg);background:#f2efe699;pointer-events:none}
+[data-theme=dark] .issueStamp{background:#10101099}
+body::after{content:'';position:fixed;inset:0;z-index:65;pointer-events:none;opacity:.5;background-image:radial-gradient(#1113 .6px,transparent .8px),radial-gradient(#fff5 .5px,transparent .7px);background-size:5px 5px,7px 7px;background-position:0 0,3px 4px;mix-blend-mode:multiply}
+[data-theme=dark] body::after{mix-blend-mode:screen;opacity:.35}
+@media(max-width:820px){.issueStamp{top:78px;font-size:11px}.marquee{bottom:14px}.hero{padding-bottom:110px}}
+
+.heroText h1{font-size:clamp(38px,5vw,76px)}
+.rnLine{display:block;white-space:nowrap;direction:ltr}
+[dir=rtl] .rnLine{text-align:right}
+.rn{padding:.01em .055em}
+.hero{padding-bottom:150px}
+@media(max-width:820px){.hero .heroGrid{grid-template-columns:1fr}.heroText h1{font-size:clamp(34px,10.5vw,52px)}}
+
 </style></head>
 <body class="" data-default-theme="light">
 <header><a class="logo" href="#">MAHMOUD A.</a>
@@ -159,4 +189,39 @@ document.querySelectorAll('.project,.principle,.service').forEach(c=>{c.addEvent
 const bar=document.createElement('div');bar.id='scrollbar2';document.body.append(bar);
 addEventListener('scroll',()=>{const h=document.documentElement;bar.style.transform=`scaleX(${scrollY/(h.scrollHeight-innerHeight||1)})`},{passive:true});
 })();
+
+// ransom-note name: each letter a cut-out scrap; click/Enter re-cuts the
+// letters (new paper, font, tilt, stepped slap-in), pointer proximity makes
+// nearby scraps twitch in 2-frame steps like loose glued paper
+(function(){const h1=document.querySelector('h1');if(!h1)return;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const papers=['rn-a','rn-b','rn-c','rn-d','rn-e','rn-f'];
+const lines=['MAHMOUD','A.'];let tiles=[];
+function cut(animate){h1.innerHTML='';tiles=[];
+ lines.forEach((word,li)=>{const line=document.createElement('span');line.className='rnLine';h1.append(line);[...word].forEach((ch,i)=>{
+  const t=document.createElement('span');
+  t.className='rn '+papers[Math.floor(Math.random()*papers.length)];
+  t.textContent=ch;t.setAttribute('aria-hidden','true');
+  t.style.setProperty('--r',(Math.random()*7-3.5).toFixed(2)+'deg');
+  t.style.setProperty('--y',(Math.random()*6-3).toFixed(1)+'px');
+  t.style.setProperty('--s',(0.92+Math.random()*0.16).toFixed(3));
+  if(animate&&!reduced){t.classList.add('slap');t.style.animationDelay=((li*7+i)*45)+'ms'}
+  line.append(t);tiles.push(t)})});
+ window.__rnTiles=tiles.length}
+h1.setAttribute('aria-label','Mahmoud A.');h1.tabIndex=0;h1.title='re-cut the letters';
+cut(false);
+const hint=document.createElement('div');hint.className='rnHint';h1.after(hint);
+const stamp=document.createElement('div');stamp.className='issueStamp';
+document.querySelector('.hero').append(stamp);
+const setTexts=()=>{const ar=document.documentElement.lang==='ar';
+ hint.textContent=ar?'دوس على الاسم… قصّ الحروف من جديد ✂':'click the name — re-cut the letters ✂';
+ stamp.textContent=ar?'العدد ١٨ · قصّ · لزّق · ابني':'ISSUE №18 · CUT · PASTE · BUILD'};
+setTexts();new MutationObserver(setTexts).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+h1.addEventListener('click',()=>cut(true));
+h1.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();cut(true)}});
+if(!reduced&&matchMedia('(pointer:fine)').matches){
+ h1.addEventListener('pointermove',e=>{tiles.forEach(t=>{const r=t.getBoundingClientRect();
+  const d=Math.hypot(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2));
+  t.style.setProperty('--tw',d<130?((130-d)/130*4*(Math.random()<.5?-1:1)).toFixed(2)+'deg':'0deg')})},{passive:true});
+ h1.addEventListener('pointerleave',()=>tiles.forEach(t=>t.style.setProperty('--tw','0deg')))}})();
 </script></body></html>
