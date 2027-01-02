@@ -76,6 +76,13 @@ h2{font-family:Caveat,cursive;font-size:clamp(48px,7vw,84px)}
 .s5{top:44%;left:1%;background:#fff;transform:rotate(-12deg)}.s6{top:52%;right:2%;background:#ff9f68;transform:rotate(10deg)}
 #scrollbar2{position:fixed;top:0;left:0;right:0;height:5px;background:#ff5d8f;transform-origin:0 50%;transform:scaleX(0);z-index:99}
 footer{color:#fff8ec;font-family:Caveat,cursive;font-size:24px}
+.stk{color:#2b1a0c}
+.stk::before{content:'';position:absolute;top:-9px;left:50%;width:17px;height:17px;margin-left:-8.5px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#ffd9d9,#e63312 46%,#8f1606);box-shadow:0 3px 5px #0008,inset 0 -2px 3px #0006;z-index:2}
+.pinSvg{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;overflow:visible}
+.pinSvg path{fill:none;stroke:#c81e0e;stroke-width:2.6;stroke-linecap:round;filter:drop-shadow(0 2px 1.5px #0007)}
+[data-theme=dark] .pinSvg path{stroke:#ff5a3c}
+.stringHint{position:absolute;bottom:14px;left:50%;transform:translateX(-50%) rotate(-1.5deg);font-family:Caveat,cursive;font-size:23px;color:#fff8ec;text-shadow:1px 1px 0 #0009;z-index:4;pointer-events:none;white-space:nowrap}
+@media(max-width:820px){.stringHint{font-size:19px;bottom:8px}.pinSvg path{stroke-width:2.2}}
 </style></head>
 <body class="" data-default-theme="light">
 <header><a class="logo" href="#">MAHMOUD A.</a>
@@ -171,4 +178,50 @@ s.addEventListener('pointerdown',e=>{drag=true;cancelAnimationFrame(raf);s.setPo
 s.addEventListener('pointermove',e=>{if(!drag)return;vx=e.clientX-px-dx;vy=e.clientY-py-dy;dx=e.clientX-px;dy=e.clientY-py;s.style.translate=`${dx}px ${dy}px`});
 s.addEventListener('pointerup',()=>{drag=false;s.classList.remove('held');(function fling(){dx+=vx;dy+=vy;vx*=.92;vy*=.92;s.style.translate=`${dx}px ${dy}px`;if(Math.abs(vx)+Math.abs(vy)>.4)raf=requestAnimationFrame(fling)})()});
 s.addEventListener('dblclick',()=>{cancelAnimationFrame(raf);s.style.transition='translate .6s cubic-bezier(.2,1.6,.3,1)';dx=dy=0;s.style.translate='0 0';setTimeout(()=>s.style.transition='',650)});});})();
+
+// red-string pinboard: glossy pushpins on every sticker, strings sag between
+// them, lag/sway behind a dragged sticker and vibrate when plucked by pointer
+(function(){const hero=document.querySelector('.hero'),stks=[...document.querySelectorAll('.stk')];
+if(!hero||stks.length<2)return;
+const pairs=[[0,1],[1,5],[5,3],[3,2],[2,4],[4,0]];
+const NS='http://www.w3.org/2000/svg';
+const svg=document.createElementNS(NS,'svg');svg.setAttribute('class','pinSvg');svg.setAttribute('aria-hidden','true');
+const paths=pairs.map(()=>{const p=document.createElementNS(NS,'path');svg.append(p);return p});
+hero.append(svg);
+const hint=document.createElement('div');hint.className='stringHint';hero.append(hint);
+const setHint=()=>{hint.textContent=document.documentElement.lang==='ar'
+ ?'اسحب ملصق… الخيط هيتحرك معاه ✂':'drag a sticker — the string follows ✂'};
+setHint();new MutationObserver(setHint).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const st=pairs.map(()=>({amp:0,phase:0,cx:null,cy:null,a:null,b:null}));
+const anchor=(el,hr)=>{const r=el.getBoundingClientRect();
+ return r.width?{x:r.left-hr.left+r.width/2,y:r.top-hr.top+3}:null};
+function draw(){const hr=hero.getBoundingClientRect();let shown=0;
+ pairs.forEach((pr,i)=>{const s=st[i],a=anchor(stks[pr[0]],hr),b=anchor(stks[pr[1]],hr);
+  if(!a||!b||!stks[pr[0]].offsetParent||!stks[pr[1]].offsetParent){paths[i].style.display='none';s.a=s.b=null;return}
+  paths[i].style.display='';shown++;s.a=a;s.b=b;
+  const dist=Math.hypot(b.x-a.x,b.y-a.y),sag=Math.min(66,dist*.16)+10;
+  const mx=(a.x+b.x)/2,my=(a.y+b.y)/2+sag;
+  if(s.cx===null||reduced){s.cx=mx;s.cy=my}else{s.cx+=(mx-s.cx)*.16;s.cy+=(my-s.cy)*.16}
+  s.amp*=.94;s.phase+=.55;
+  const px=-(b.y-a.y)/(dist||1),py=(b.x-a.x)/(dist||1);let d='';
+  for(let k=0;k<=24;k++){const t=k/24,u=1-t;
+   const vib=reduced?0:(Math.sin(Math.PI*t)*Math.cos(s.phase)+.35*Math.sin(2*Math.PI*t)*Math.sin(s.phase*1.3))*s.amp;
+   const x=u*u*a.x+2*u*t*s.cx+t*t*b.x+px*vib,y=u*u*a.y+2*u*t*s.cy+t*t*b.y+py*vib;
+   d+=(k?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)}
+  paths[i].setAttribute('d',d)});
+ window.__pinStrings=shown}
+let lx=-999,ly=-999;
+hero.addEventListener('pointermove',e=>{if(reduced)return;
+ const hr=hero.getBoundingClientRect(),x=e.clientX-hr.left,y=e.clientY-hr.top;
+ if(Math.hypot(x-lx,y-ly)<6)return;lx=x;ly=y;
+ st.forEach(s=>{if(!s.a||s.amp>6)return;
+  const vx=s.b.x-s.a.x,vy=s.b.y-s.a.y,L2=vx*vx+vy*vy||1;
+  const t=Math.max(0,Math.min(1,((x-s.a.x)*vx+(y-s.a.y)*vy)/L2));
+  if(Math.hypot(x-(s.a.x+vx*t),y-(s.a.y+vy*t))<26)s.amp=7})},{passive:true});
+let raf=null;const loop=()=>{draw();raf=requestAnimationFrame(loop)};
+new IntersectionObserver(en=>{if(en[0].isIntersecting){if(!raf)loop()}
+ else{cancelAnimationFrame(raf);raf=null}}).observe(hero);
+addEventListener('resize',()=>st.forEach(s=>{s.cx=s.cy=null}));
+draw()})();
 </script></body></html>
