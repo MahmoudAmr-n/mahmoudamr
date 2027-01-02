@@ -75,6 +75,22 @@ h2{font-family:'Archivo Black';text-transform:uppercase;font-size:clamp(42px,7.5
 .s5{top:45%;left:0;background:#fff;transform:rotate(-13deg)}.s6{top:53%;right:1%;background:#ff9f68;transform:rotate(11deg)}
 #scrollbar2{position:fixed;top:0;left:0;right:0;height:6px;background:linear-gradient(90deg,#ff5d8f,#ffd02e,#2ec4b6);transform-origin:0 50%;transform:scaleX(0);z-index:99}
 footer{font-family:'Archivo Black';text-transform:uppercase}
+/* slap-a-sticker round: die-cut slaps + ghost preview + mobile hero repair */
+.slapped{position:absolute;transform:translate(-50%,-50%) rotate(var(--r,0deg));font-family:Caveat,cursive;font-weight:700;font-size:25px;color:#17130c;padding:5px 18px;border-radius:999px;border:2.5px solid #17130c;box-shadow:0 0 0 4px #fff,6px 6px 0 4px #17130c;cursor:grab;user-select:none;touch-action:none;white-space:nowrap;animation:slapIn .55s cubic-bezier(.2,1.8,.3,1) both;transition:opacity .45s}
+.slapped.held{cursor:grabbing;scale:1.12}
+.slapped.peeling{opacity:0;transform:translate(-50%,-30%) rotate(calc(var(--r,0deg) + 24deg)) scale(.8);transition:transform .5s ease-in,opacity .45s}
+@keyframes slapIn{0%{opacity:0;scale:1.7}55%{opacity:1;scale:.9}78%{scale:1.06}100%{scale:1}}
+.slapGhost{position:absolute;transform:translate(-50%,-50%) rotate(var(--gr,0deg));font-family:Caveat,cursive;font-weight:700;font-size:25px;color:#17130c;padding:5px 18px;border-radius:999px;border:2.5px dashed #17130c;opacity:0;pointer-events:none;z-index:19;white-space:nowrap;transition:opacity .15s}
+.slapGhost.on{opacity:.55}
+.slapHint{position:absolute;bottom:14px;inset-inline-start:16px;z-index:6;font-family:Caveat,cursive;font-weight:700;font-size:21px;background:#17130c;color:#ffd02e;padding:3px 16px;border-radius:999px;transform:rotate(-1.5deg);border:2.5px solid #17130c;box-shadow:4px 4px 0 #ff5d8f;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.slapped{animation:none}.slapGhost{display:none}}
+@media(max-width:820px){.hero{padding-top:104px;padding-bottom:84px}
+ .hero .heroGrid{grid-template-columns:1fr}
+ .heroText h1{font-size:clamp(50px,14.5vw,68px)}
+ .role{font-size:23px;padding:1px 13px}
+ .hero #portraitWrap{width:min(320px,84vw);margin:40px auto 0;box-shadow:10px 10px 0 #2ec4b6}
+ .s1,.s2{display:none}.s3{bottom:9%}.s4{bottom:3%;right:3%}
+ .slapHint{font-size:18px;bottom:10px}}
 </style></head>
 <body class="" data-default-theme="light">
 <header><a class="logo" href="#">MAHMOUD A.</a>
@@ -170,4 +186,51 @@ s.addEventListener('pointerdown',e=>{drag=true;cancelAnimationFrame(raf);s.setPo
 s.addEventListener('pointermove',e=>{if(!drag)return;vx=e.clientX-px-dx;vy=e.clientY-py-dy;dx=e.clientX-px;dy=e.clientY-py;s.style.translate=`${dx}px ${dy}px`});
 s.addEventListener('pointerup',()=>{drag=false;s.classList.remove('held');(function fling(){dx+=vx;dy+=vy;vx*=.92;vy*=.92;s.style.translate=`${dx}px ${dy}px`;if(Math.abs(vx)+Math.abs(vy)>.4)raf=requestAnimationFrame(fling)})()});
 s.addEventListener('dblclick',()=>{cancelAnimationFrame(raf);s.style.transition='translate .6s cubic-bezier(.2,1.6,.3,1)';dx=dy=0;s.style.translate='0 0';setTimeout(()=>s.style.transition='',650)});});})();
+
+// slap-a-sticker: click empty hero space and a die-cut sticker slaps down
+// (white kiss-cut rim, spring overshoot, random phrase/colour/tilt); a dashed
+// ghost of the next sticker rides the pointer; slapped stickers drag, and
+// double-click peels one off. Oldest peels away past the cap.
+(function(){const hero=document.querySelector('.hero');if(!hero)return;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const phrases={en:['build it ★','no waiting!','OFinder ✦','ship it ↗','door? built.','T2 Remote','TSMOM ↗','@dshype','creative dev','slap! ✂','make it real','zero waiting'],
+ ar:['ابنيها ★','مفيش انتظار!','OFinder ✦','انشرها ↗','باب؟ اتبنى.','T2 Remote','TSMOM ↗','@dshype','مطوّر مبدع','الزق! ✂','خلّيها حقيقة','صفر انتظار']};
+const cols=['#7bdff2','#ffe066','#b8f1cc','#ffc7d6','#ff9f68','#ffd02e','#cdb4ff','#fff'];
+let idx=Math.floor(Math.random()*12),count=0;const live=[];
+const hint=document.createElement('div');hint.className='slapHint';hero.append(hint);
+const ghost=document.createElement('div');ghost.className='slapGhost';ghost.setAttribute('aria-hidden','true');hero.append(ghost);
+const lang=()=>document.documentElement.lang==='ar'?'ar':'en';
+const next=()=>({text:phrases[lang()][idx%12],bg:cols[idx%cols.length],rot:(Math.random()*22-11).toFixed(1)});
+let upcoming=next();
+const paintGhost=()=>{ghost.textContent=upcoming.text;ghost.style.background=upcoming.bg;
+ ghost.style.setProperty('--gr',upcoming.rot+'deg')};
+const setHint=()=>{hint.textContent=(lang()==='ar'
+ ?'دوس في مكان فاضي… الزق ملصق ✂ · اتلزق: ':'click empty space — slap a sticker ✂ · slapped: ')+count};
+paintGhost();setHint();
+new MutationObserver(()=>{upcoming=next();paintGhost();setHint()})
+ .observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+if(!reduced&&matchMedia('(pointer:fine)').matches){
+ hero.addEventListener('pointermove',e=>{const r=hero.getBoundingClientRect();
+  ghost.style.left=(e.clientX-r.left)+'px';ghost.style.top=(e.clientY-r.top)+'px';
+  ghost.classList.toggle('on',!e.target.closest('a,button,.stk,#portraitWrap,header'))},{passive:true});
+ hero.addEventListener('pointerleave',()=>ghost.classList.remove('on'))}
+function peel(el){el.classList.add('peeling');setTimeout(()=>el.remove(),reduced?0:520);
+ const i=live.indexOf(el);if(i>-1)live.splice(i,1)}
+function slap(x,y){const s=document.createElement('span');s.className='slapped';
+ s.textContent=phrases[lang()][idx%12];s.style.background=upcoming.bg;
+ s.style.left=x+'px';s.style.top=y+'px';
+ s.style.setProperty('--r',upcoming.rot+'deg');s.style.zIndex=20+count;
+ hero.append(s);live.push(s);count++;idx++;upcoming=next();paintGhost();setHint();
+ window.__slapped=count;
+ if(live.length>14)peel(live[0]);
+ let dx=0,dy=0,px=0,py=0,drag=false,moved=0;
+ s.addEventListener('pointerdown',e=>{drag=true;moved=0;s.setPointerCapture(e.pointerId);
+  px=e.clientX-dx;py=e.clientY-dy;s.classList.add('held');e.stopPropagation()});
+ s.addEventListener('pointermove',e=>{if(!drag)return;dx=e.clientX-px;dy=e.clientY-py;
+  moved=Math.max(moved,Math.hypot(dx,dy));s.style.translate=dx+'px '+dy+'px'});
+ s.addEventListener('pointerup',()=>{drag=false;s.classList.remove('held')});
+ s.addEventListener('dblclick',e=>{e.stopPropagation();peel(s)})}
+hero.addEventListener('click',e=>{
+ if(e.target.closest('a,button,.stk,.slapped,#portraitWrap,header,.slapHint'))return;
+ const r=hero.getBoundingClientRect();slap(e.clientX-r.left,e.clientY-r.top)})})();
 </script></body></html>
